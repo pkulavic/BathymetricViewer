@@ -6,6 +6,40 @@ import { FlyControls } from "three/examples/jsm/controls/FlyControls.js";
 
 let url = 'data/hawaii.asc';
 let scene, camera, renderer, controls, terrainMesh, clock, animationId;
+// The viewport can legitimately report 0 at init — a background tab, or a pane
+// that has not been laid out yet. Sizing once at startup then never again bakes
+// that in permanently: the canvas stays 0x0 and camera.aspect stays 0/0 = NaN,
+// which renders black forever with no error and no way to recover.
+//
+// Checked per frame rather than from a resize event or ResizeObserver. A resize
+// listener misses the initial zero-size case, and observing documentElement is
+// unreliable here because the canvas is itself part of what is being measured.
+// The comparison below is two integer tests — cheap enough to run every frame.
+function syncRendererSize() {
+  if (!renderer || !camera) return;
+
+  // documentElement.clientWidth excludes the scrollbar; window.innerWidth does
+  // not. Sizing a canvas to innerWidth makes the page overflow, which summons a
+  // scrollbar, which shrinks innerWidth, which resizes the canvas — an
+  // oscillation that settles a few pixels off and never converges.
+  const doc = document.documentElement;
+  const width = Math.max(1, doc.clientWidth);
+  const height = Math.max(1, doc.clientHeight);
+  const pixelRatio = Math.min(window.devicePixelRatio, 2);
+
+  const canvas = renderer.domElement;
+  if (
+    canvas.width === Math.floor(width * pixelRatio) &&
+    canvas.height === Math.floor(height * pixelRatio)
+  ) {
+    return;
+  }
+
+  renderer.setPixelRatio(pixelRatio);
+  renderer.setSize(width, height);
+  camera.aspect = width / height;
+  camera.updateProjectionMatrix();
+}
 
 function init(url) {
   let initialRenderComplete = false;
@@ -31,8 +65,8 @@ function init(url) {
         // Colormap in createBuffer.js was tuned against three r128, whose default
         // output was linear. r152+ defaults to sRGB output, which washes it out.
         renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
-        renderer.setSize(window.innerWidth, window.innerHeight);
         document.body.appendChild(renderer.domElement);
+        syncRendererSize();
 
         // Create a material
         const material = new THREE.MeshPhongMaterial({
@@ -90,6 +124,7 @@ function init(url) {
         // Update the controls in the animation loop
         function animate() {
           animationId = requestAnimationFrame(animate);
+          syncRendererSize();
           controls.update(clock.getDelta());
           renderer.render(scene, camera);
           if (!initialRenderComplete) {

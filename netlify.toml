@@ -1,0 +1,27 @@
+# Build config lives here, not in the Netlify UI. netlify.toml takes precedence
+# over the dashboard settings, so the deploy is reproducible from the repo and
+# reviewable in a diff.
+#
+# This matters concretely: dist/ is gitignored and built during deploy. Under the
+# previous setup (committed bundle, no build command) the site would have gone
+# blank the moment dist/ left the repo.
+
+[build]
+  command = "npm run build && bash scripts/assemble-site.sh"
+  publish = "_site"
+
+[build.environment]
+  # webpack 5 needs a modern Node; don't inherit whatever the default drifts to.
+  NODE_VERSION = "20"
+
+# The grids are large and content-addressed by name. They change only when a
+# dataset is regenerated, at which point the filename should change too.
+[[headers]]
+  for = "/data/*.asc"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000"
+
+[[headers]]
+  for = "/dist/*"
+  [headers.values]
+    Cache-Control = "public, max-age=3600"

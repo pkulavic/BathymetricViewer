@@ -1,12 +1,31 @@
 body {
+    /* No margin or padding: the canvas is sized to the full viewport, so any
+       box on body overflows it and summons a scrollbar. Inset the text instead. */
+    margin: 0;
     background-color: black;
     font-family: Futura, Arial, sans-serif;
     color: white;
 }
+/* The canvas fills the viewport and sits behind the UI, so the terrain is no
+   longer pushed down the page by whatever markup happens to precede it. */
+canvas {
+    display: block;
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: -1;
+}
+
  #header {
+    margin: 0;
+    padding: 16px 20px 8px;
     font-size: 36px;
     font-family: inherit;
     color: inherit;
+ }
+
+ #dataset-selector {
+    margin-left: 20px;
  }
 
  #loading {

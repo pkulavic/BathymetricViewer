@@ -1,5 +1,6 @@
-# Build output — CI builds this from source
+# Build output — Netlify builds these from source on deploy
 dist/
+_site/
 
 # Dependencies
 node_modules/
