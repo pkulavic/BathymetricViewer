@@ -1,3 +1,5 @@
+import * as THREE from "three";
+
 export function createBufferGeometry(header, data) {
     // Creates a 3D terrain geometry with color-coded elevation data for land and underwater features using Three.js BufferGeometry.
 
