@@ -28,6 +28,9 @@ function init(url) {
 
         // Create a renderer
         renderer = new THREE.WebGLRenderer();
+        // Colormap in createBuffer.js was tuned against three r128, whose default
+        // output was linear. r152+ defaults to sRGB output, which washes it out.
+        renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
         renderer.setSize(window.innerWidth, window.innerHeight);
         document.body.appendChild(renderer.domElement);
 
@@ -65,10 +68,13 @@ function init(url) {
         camera.updateProjectionMatrix();
 
         // Set up lighting
-        const ambientLight = new THREE.AmbientLight(0xffffff, 0.5);
+        // Math.PI factor: r155+ dropped the legacy pi scale from light math, so
+        // the original intensities would otherwise render ~3.14x dimmer.
+        const brightness = 0.75; // overall scene brightness
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.5 * Math.PI * brightness);
         scene.add(ambientLight);
 
-        const directionalLight = new THREE.DirectionalLight(0xffffff, 1);
+        const directionalLight = new THREE.DirectionalLight(0xffffff, 1 * Math.PI * brightness);
         directionalLight.position.set(0, 1, 0);
         scene.add(directionalLight);
 
