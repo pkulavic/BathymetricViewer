@@ -32,11 +32,17 @@ jobs:
       # deployed bundle can never drift from source the way a committed one does.
       - name: Assemble site
         run: |
-          mkdir -p _site
+          set -euo pipefail
+          mkdir -p _site/data
           cp index.html styles.css loading.gif _site/
           cp -r dist _site/
-          cp -r data _site/
-          rm -f _site/data/*.nc _site/data/*.tif _site/data/*.tiff
+          # Ship only the grids the app actually serves, plus their provenance.
+          # Anything else in data/ (NetCDF, GeoTIFF, scratch) stays out.
+          cp data/sources.json _site/data/
+          for grid in hawaii california pioneer; do
+            cp "data/$grid.asc" "_site/data/$grid.asc"
+          done
+          echo "Assembled site:" && du -sh _site && ls -la _site/data
 
       - uses: actions/upload-pages-artifact@v3
         with:
