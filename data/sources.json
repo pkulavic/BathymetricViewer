@@ -85,5 +85,36 @@
         "Do not treat this grid as spatially accurate until it is re-derived from a cited source."
       ]
     }
-  ]
+  ],
+
+  "previouslyFetched": {
+    "$comment": [
+      "Ocean-basin GEBCO 2023 extracts that were staged in git but never committed,",
+      "and were purged from the object store (2.6 GB packed / ~9 GB raw ASCII).",
+      "The bytes are gone; the extents are kept here so they can be re-requested from",
+      "https://download.gebco.net/ if a future atlas entry needs them.",
+      "All are far too large to render as a single un-tiled mesh — the North Atlantic",
+      "extract alone is 127M cells against the ~1.7M the current renderer handles."
+    ],
+    "extents": [
+      {
+        "label": "Pacific basin",
+        "bboxDeg": { "west": 142.9167, "south": -57.2417, "east": -75.9375, "north": 44.7542 },
+        "ncols": 33875, "nrows": 24479, "cells": 829200000,
+        "notes": "Crosses the antimeridian."
+      },
+      {
+        "label": "Pacific basin (narrower)",
+        "bboxDeg": { "west": 144.1042, "south": -51.1417, "east": -108.4250, "north": 42.6250 },
+        "ncols": 25793, "nrows": 22504, "cells": 580400000,
+        "notes": "Crosses the antimeridian."
+      },
+      {
+        "label": "North Atlantic",
+        "bboxDeg": { "west": -74.2917, "south": 5.1583, "east": -14.6500, "north": 42.1375 },
+        "ncols": 14314, "nrows": 8875, "cells": 127000000,
+        "notes": "Covers the Mid-Atlantic Ridge — a strong atlas candidate at tiled resolution."
+      }
+    ]
+  }
 }
