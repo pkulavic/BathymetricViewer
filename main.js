@@ -4,7 +4,7 @@ import { createBufferGeometry } from "./createBuffer.js";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { FlyControls } from "three/examples/jsm/controls/FlyControls.js";
 
-let url = 'data/[hawaii]gebco_2023_n22.6189_s18.2704_w-160.8926_e-153.9642.asc';
+let url = 'data/hawaii.asc';
 let scene, camera, renderer, controls, terrainMesh, clock, animationId;
 
 function init(url) {

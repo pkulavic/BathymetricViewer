@@ -1,3 +1,23 @@
+# Build output — CI builds this from source
+dist/
+
+# Dependencies
+node_modules/
+venv/
+
+# OS
 .DS_Store
-venv
-node_modules
+
+# Local-only Claude Code state (launch.json is shared, settings.local.json is not)
+.claude/settings.local.json
+
+# Raw source grids: large and re-downloadable from GEBCO/NOAA.
+# Git holds the recipe, not the ingredients.
+*.nc
+*.tif
+*.tiff
+data/scratch/
+
+# 68 MB / 11.4M cells — too big for git and too big for the current renderer.
+# Provenance is recorded in data/sources.json; refetch from GEBCO when needed.
+data/hawaii-extended.asc

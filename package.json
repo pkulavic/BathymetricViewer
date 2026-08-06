@@ -5,10 +5,8 @@
   "main": "main.js",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
-    "start": "webpack-dev-server --open",
-    "build": "webpack",
-    "preprocess-data": "node scripts/processData.mjs",
-    "prebuild": "npm run preprocess-data"
+    "start": "webpack serve --open",
+    "build": "webpack --mode production"
   },
   "keywords": [],
   "author": "",

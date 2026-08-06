@@ -1,0 +1,89 @@
+{
+  "$comment": [
+    "Provenance for every grid this project serves. Nothing ships without an entry here.",
+    "UNITS ARE EXPLICIT ON PURPOSE. `cellSizeDeg` is DEGREES of arc, not meters.",
+    "Conflating the two is what produced the horizontal-stretch bug in createBuffer.js",
+    "(a hardcoded `cellsize = 450` meters applied to a 0.004166667-degree grid)."
+  ],
+
+  "sources": {
+    "gebco_2023": {
+      "name": "GEBCO 2023 Grid",
+      "citation": "GEBCO Compilation Group (2023) GEBCO 2023 Grid (doi:10.5285/f98b053b-0cbc-6c23-e053-6c86abc0af7b)",
+      "doi": "10.5285/f98b053b-0cbc-6c23-e053-6c86abc0af7b",
+      "url": "https://www.gebco.net/data-products/gridded-bathymetry-data/gebco2023-grid",
+      "publisher": "NERC EDS British Oceanographic Data Centre NOC",
+      "license": "Public domain — free to use, attribution requested",
+      "nativeResolution": "15 arc-seconds",
+      "horizontalDatum": "WGS 84 (EPSG:4326)",
+      "verticalDatum": "Mean sea level; elevations in meters, negative = below sea level"
+    }
+  },
+
+  "grids": [
+    {
+      "id": "hawaii",
+      "file": "data/hawaii.asc",
+      "title": "Hawaiian Islands",
+      "source": "gebco_2023",
+      "ncols": 1663,
+      "nrows": 1044,
+      "xllcornerDeg": -160.891666666667,
+      "yllcornerDeg": 18.270833333333,
+      "cellSizeDeg": 0.004166666667,
+      "nodataValue": -32767,
+      "bboxDeg": { "west": -160.891667, "south": 18.270833, "east": -153.9625, "north": 22.620833 },
+      "verified": true
+    },
+    {
+      "id": "california",
+      "file": "data/california.asc",
+      "title": "California Margin",
+      "source": "gebco_2023",
+      "ncols": 2024,
+      "nrows": 2753,
+      "xllcornerDeg": -126.0125,
+      "yllcornerDeg": 30.879166666667,
+      "cellSizeDeg": 0.004166666667,
+      "nodataValue": -32767,
+      "bboxDeg": { "west": -126.0125, "south": 30.879167, "east": -117.579167, "north": 42.35 },
+      "verified": true
+    },
+    {
+      "id": "hawaii-extended",
+      "file": "data/hawaii-extended.asc",
+      "title": "Hawaiian Ridge (extended)",
+      "source": "gebco_2023",
+      "ncols": 5208,
+      "nrows": 2196,
+      "xllcornerDeg": -175.108333333333,
+      "yllcornerDeg": 17.704166666667,
+      "cellSizeDeg": 0.004166666667,
+      "nodataValue": -32767,
+      "bboxDeg": { "west": -175.108333, "south": 17.704167, "east": -153.408333, "north": 26.854167 },
+      "verified": true,
+      "notes": "11.4M cells. Not served by the current renderer — exceeds what a single un-tiled mesh handles. Kept out of git; regenerate or fetch from GEBCO."
+    },
+    {
+      "id": "pioneer",
+      "file": "data/pioneer.asc",
+      "title": "Pioneer Seamount",
+      "source": "UNKNOWN",
+      "ncols": 632,
+      "nrows": 732,
+      "xllcornerDeg": null,
+      "yllcornerDeg": null,
+      "cellSizeDeg": null,
+      "nodataValue": 0.0,
+      "bboxDeg": null,
+      "verified": false,
+      "notes": [
+        "NOT GEOREFERENCED. Produced by python_scripts/tiff.py from 'data/exportImage (3).tiff',",
+        "which writes an ESRI ASCII header with empty xllcorner/yllcorner/cellsize fields.",
+        "Original source of the TIFF is unrecorded (likely a Google Earth Engine export).",
+        "NODATA_value of 0.0 is also wrong for bathymetry — 0 m is a valid elevation (shoreline).",
+        "Do not treat this grid as spatially accurate until it is re-derived from a cited source."
+      ]
+    }
+  ]
+}

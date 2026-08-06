@@ -31,6 +31,20 @@ body {
     font-size: 14px;
 }
 
+#attribution {
+    position: absolute;
+    bottom: 8px;
+    left: 20px;
+    margin: 0;
+    font-family: Arial, sans-serif;
+    font-size: 11px;
+    color: rgba(255, 255, 255, 0.55);
+}
+
+#attribution a {
+    color: inherit;
+}
+
 #controls-info h3 {
     margin-top: 0;
     font-size: 16px;

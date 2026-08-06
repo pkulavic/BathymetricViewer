@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title></title>
+    <title>Bathymetric Viewer</title>
     <link rel="stylesheet" type="text/css" href="styles.css">
     <script src="dist/bundle.js" defer></script>
 </head>
@@ -11,8 +11,8 @@
     <p id="header">Bathymetric Viewer</p>
 
     <select id="dataset-selector">
-        <option value="data/[hawaii]gebco_2023_n22.6189_s18.2704_w-160.8926_e-153.9642.asc">Hawaii</option>
-        <option value="data/[california]gebco_2023_n42.3493_s30.8793_w-126.0111_e-117.5794.asc">California</option>
+        <option value="data/hawaii.asc">Hawaii</option>
+        <option value="data/california.asc">California</option>
         <option value="data/pioneer.asc">Pioneer Seamount</option>
     </select>
 
@@ -33,5 +33,10 @@
             <li>F: Move Down</li>
         </ul>
     </div>
+
+    <p id="attribution">
+        Bathymetry: GEBCO Compilation Group (2023) GEBCO 2023 Grid
+        (<a href="https://doi.org/10.5285/f98b053b-0cbc-6c23-e053-6c86abc0af7b">doi:10.5285/f98b053b-0cbc-6c23-e053-6c86abc0af7b</a>)
+    </p>
 </body>
 </html>
