@@ -49,7 +49,9 @@ real-phone numbers.
       `.asc`, so the real on-the-wire savings: Hawaii 2.9 → 1.25 MB,
       California 8.9 → 4.0 MB, Pioneer 1.75 → 0.31 MB. If a browser decodes
       the WebP inexactly (checksum mismatch) or can't load it, the viewer
-      falls back to the `.asc`, so the `.asc` files still ship.
+      falls back to the `.asc`, so the `.asc` files still ship. Measured on
+      the live site over simulated 4G (9 Mbps, 170 ms): Hawaii ready in
+      4.5 → 3.1 s, California 11.6 → 7.1 s.
       **Unverified on real iOS Safari**: only Chromium is available for
       testing here. Check the console for a "falling back" warning.
 - [ ] **Instant preview image.** Show a ~100 KB still taken from the starting
