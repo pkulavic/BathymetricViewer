@@ -1,80 +1,400 @@
+/* Layout is phone-first: full-bleed map, slim top bar, bottom panel.
+   Wider screens turn the panel into a floating card (see media queries at
+   the end). Everything is position: fixed over the canvas, so nothing here
+   can push the canvas around or make the page scroll. */
+
+:root {
+    --glass: rgba(10, 14, 24, 0.78);
+    --glass-border: rgba(255, 255, 255, 0.12);
+    --text-dim: rgba(255, 255, 255, 0.65);
+    --tap: 44px; /* minimum touch target */
+    --gap: 12px;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-right: env(safe-area-inset-right, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    --safe-left: env(safe-area-inset-left, 0px);
+    --peek: 60px; /* collapsed panel height, excluding the safe area */
+}
+
+html, body {
+    height: 100%;
+    overflow: hidden;
+    overscroll-behavior: none;
+}
+
 body {
     /* No margin or padding: the canvas is sized to the full viewport, so any
-       box on body overflows it and summons a scrollbar. Inset the text instead. */
+       box on body overflows it and summons a scrollbar. */
     margin: 0;
     background-color: black;
-    font-family: Futura, Arial, sans-serif;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Futura, Arial, sans-serif;
     color: white;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
 }
-/* The canvas fills the viewport and sits behind the UI, so the terrain is no
-   longer pushed down the page by whatever markup happens to precede it. */
+
+/* The canvas fills the viewport and sits behind the UI. */
 canvas {
     display: block;
     position: fixed;
     top: 0;
     left: 0;
-    z-index: -1;
+    z-index: 0;
 }
 
- #header {
-    margin: 0;
-    padding: 16px 20px 8px;
-    font-size: 36px;
-    font-family: inherit;
+button, select {
+    font: inherit;
     color: inherit;
- }
+}
 
- #dataset-selector {
-    margin-left: 20px;
- }
-
- #loading {
-    text-align: center;
-    width: fit-content;
-    margin: 0 auto;
- }
-
- #loading-gif {
-    display: block;
-    margin: 0 auto;
- }
-#controls-info {
+.visually-hidden {
     position: absolute;
-    bottom: 20px;
-    right: 20px;
-    background-color: rgba(0, 0, 0, 0.7);
-    color: white;
-    padding: 15px;
-    border-radius: 5px;
-    font-family: Arial, sans-serif;
-    font-size: 14px;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+}
+
+/* ---------- chrome: everything that hides in immersive mode ---------- */
+
+.chrome {
+    z-index: 2;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+body.immersive .chrome {
+    opacity: 0;
+    pointer-events: none;
+}
+
+/* ---------- top bar ---------- */
+
+#topbar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    display: flex;
+    align-items: center;
+    gap: var(--gap);
+    padding: calc(var(--safe-top) + 8px) calc(var(--safe-right) + var(--gap)) 8px calc(var(--safe-left) + var(--gap));
+    background: linear-gradient(to bottom, rgba(0, 0, 0, 0.7), rgba(0, 0, 0, 0));
+}
+
+#app-title {
+    margin: 0;
+    flex: 1 1 auto;
+    min-width: 0;
+    font-size: 17px;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+}
+
+#dataset-selector {
+    flex: 0 0 auto;
+    min-height: var(--tap);
+    max-width: 60vw;
+    /* 16px minimum: iOS Safari zooms the page when a smaller field is focused. */
+    font-size: 16px;
+    padding: 0 36px 0 14px;
+    border-radius: 22px;
+    border: 1px solid var(--glass-border);
+    background-color: var(--glass);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='white' stroke-width='2'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 14px center;
+    background-size: 12px 8px;
+    appearance: none;
+    -webkit-appearance: none;
+    cursor: pointer;
+}
+
+#dataset-selector option {
+    color: black;
+}
+
+@media (max-width: 420px) {
+    #app-title { font-size: 15px; }
+    #topbar { gap: 8px; }
+}
+
+/* ---------- loading ---------- */
+
+#loading-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    pointer-events: none;
+    padding: 0 24px;
+    text-align: center;
+}
+
+body:not([data-state="loading"]):not([data-state="error"]) #loading-overlay {
+    display: none;
+}
+
+#loading-gif {
+    width: 96px;
+    height: 96px;
+}
+
+body[data-state="error"] #loading-gif {
+    display: none;
+}
+
+#loading {
+    margin: 0;
+    font-size: 15px;
+    color: var(--text-dim);
+}
+
+/* ---------- map buttons (compass, home) ---------- */
+
+#map-buttons {
+    position: fixed;
+    right: calc(var(--safe-right) + var(--gap));
+    bottom: calc(var(--safe-bottom) + var(--peek) + 2 * var(--gap));
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+#map-buttons button {
+    width: var(--tap);
+    height: var(--tap);
+    padding: 10px;
+    border-radius: 50%;
+    border: 1px solid var(--glass-border);
+    background: var(--glass);
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+}
+
+#map-buttons svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+}
+
+#compass-needle {
+    transform-origin: 12px 12px;
+}
+
+/* ---------- info panel: bottom sheet on phones ---------- */
+
+#panel {
+    position: fixed;
+    left: calc(var(--safe-left) + 8px);
+    right: calc(var(--safe-right) + 8px);
+    bottom: 0;
+    max-height: 60vh;
+    display: flex;
+    flex-direction: column;
+    background: var(--glass);
+    border: 1px solid var(--glass-border);
+    border-bottom: none;
+    border-radius: 16px 16px 0 0;
+    padding-bottom: var(--safe-bottom);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+}
+
+#panel-toggle {
+    flex: 0 0 auto;
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: var(--gap);
+    width: 100%;
+    min-height: var(--peek);
+    padding: 10px 16px 6px;
+    border: none;
+    background: none;
+    text-align: left;
+    cursor: pointer;
+    touch-action: none; /* we handle swipe up/down ourselves */
+}
+
+.grabber {
+    position: absolute;
+    top: 6px;
+    left: 50%;
+    width: 36px;
+    height: 4px;
+    margin-left: -18px;
+    border-radius: 2px;
+    background: rgba(255, 255, 255, 0.35);
+}
+
+.panel-heading {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+#place-title {
+    font-size: 17px;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+#place-source {
+    font-size: 12px;
+    color: var(--text-dim);
+}
+
+.chevron {
+    flex: 0 0 auto;
+    width: 10px;
+    height: 10px;
+    border-right: 2px solid currentColor;
+    border-top: 2px solid currentColor;
+    transform: rotate(-45deg);
+    transition: transform 0.2s ease;
+    opacity: 0.7;
+}
+
+#panel.expanded .chevron {
+    transform: rotate(135deg);
+}
+
+#panel-body {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 0 16px 12px;
+    font-size: 15px;
+    line-height: 1.45;
+}
+
+#panel:not(.expanded) #panel-body {
+    display: none;
+}
+
+#place-blurb {
+    margin: 4px 0 12px;
+}
+
+.help h2 {
+    margin: 0 0 4px;
+    font-size: 13px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-dim);
+}
+
+.help ul {
+    margin: 0 0 12px;
+    padding-left: 18px;
+}
+
+.help li {
+    margin-bottom: 2px;
+}
+
+/* Show the help that matches the input device. */
+#help-mouse { display: none; }
+@media (hover: hover) and (pointer: fine) {
+    #help-touch { display: none; }
+    #help-mouse { display: block; }
 }
 
 #attribution {
-    position: absolute;
-    bottom: 8px;
-    left: 20px;
     margin: 0;
-    font-family: Arial, sans-serif;
-    font-size: 11px;
-    color: rgba(255, 255, 255, 0.55);
+    font-size: 12px;
+    color: var(--text-dim);
+    overflow-wrap: anywhere;
 }
 
 #attribution a {
     color: inherit;
 }
 
-#controls-info h3 {
-    margin-top: 0;
-    font-size: 16px;
+/* ---------- first-visit gesture hint ---------- */
+
+#gesture-hint {
+    position: fixed;
+    z-index: 3;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    padding: 10px 16px;
+    border-radius: 20px;
+    background: var(--glass);
+    font-size: 14px;
+    white-space: nowrap;
+    pointer-events: none;
+    transition: opacity 0.4s ease;
 }
 
-#controls-info ul {
-    list-style-type: none;
-    padding-left: 0;
-    margin-bottom: 0;
+#gesture-hint.fading {
+    opacity: 0;
 }
 
-#controls-info li {
-    margin-bottom: 5px;
+/* ---------- phone in landscape: panel becomes a left side panel ---------- */
+
+@media (orientation: landscape) and (max-height: 520px) {
+    #panel {
+        top: calc(var(--safe-top) + 64px);
+        bottom: auto;
+        left: calc(var(--safe-left) + 8px);
+        right: auto;
+        width: 300px;
+        max-height: calc(100% - var(--safe-top) - 64px - var(--safe-bottom) - 8px);
+        border-radius: 16px;
+        border-bottom: 1px solid var(--glass-border);
+        padding-bottom: 0;
+    }
+
+    .grabber { display: none; }
+
+    #map-buttons {
+        bottom: calc(var(--safe-bottom) + var(--gap));
+    }
+}
+
+/* ---------- larger screens: floating card ---------- */
+
+@media (min-width: 768px) and (min-height: 521px) {
+    #topbar {
+        padding-top: calc(var(--safe-top) + 14px);
+        padding-left: calc(var(--safe-left) + 20px);
+        padding-right: calc(var(--safe-right) + 20px);
+    }
+
+    #app-title {
+        font-size: 24px;
+        flex: 0 1 auto;
+    }
+
+    #panel {
+        left: calc(var(--safe-left) + 20px);
+        right: auto;
+        bottom: calc(var(--safe-bottom) + 20px);
+        width: 360px;
+        border-radius: 16px;
+        border-bottom: 1px solid var(--glass-border);
+        padding-bottom: 0;
+    }
+
+    .grabber { display: none; }
+
+    #map-buttons {
+        right: calc(var(--safe-right) + 20px);
+        bottom: calc(var(--safe-bottom) + 20px);
+    }
 }

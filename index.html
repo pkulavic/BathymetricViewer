@@ -2,41 +2,85 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- viewport-fit=cover lets the map run under the notch and home indicator;
+         the UI pads itself back in with env(safe-area-inset-*). -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#000000">
     <title>Bathymetric Viewer</title>
     <link rel="stylesheet" type="text/css" href="styles.css">
     <script src="dist/bundle.js" defer></script>
 </head>
-<body>
-    <p id="header">Bathymetric Viewer</p>
+<body data-state="loading">
+    <header id="topbar" class="chrome">
+        <h1 id="app-title">Bathymetric Viewer</h1>
+        <label class="visually-hidden" for="dataset-selector">Place</label>
+        <select id="dataset-selector"></select>
+    </header>
 
-    <select id="dataset-selector">
-        <option value="data/hawaii.asc">Hawaii</option>
-        <option value="data/california.asc">California</option>
-        <option value="data/pioneer.asc">Pioneer Seamount</option>
-    </select>
-
-    <p id="loading">Loading...</p>
-    <img src="loading.gif" alt="loading" id="loading-gif">
-    
-    <div id="controls-info">
-        <h3>Navigation Controls:</h3>
-        <ul>
-            <li>Click and drag: Look around</li>
-            <li>E: Roll Clockwise</li>
-            <li>Q: Roll Counterclockwise</li>
-            <li>W: Move Forward</li>
-            <li>S: Move Backward</li>
-            <li>A: Move Left</li>
-            <li>D: Move Right</li>
-            <li>R: Move Up</li>
-            <li>F: Move Down</li>
-        </ul>
+    <div id="loading-overlay" aria-live="polite">
+        <img src="loading.gif" alt="" id="loading-gif">
+        <p id="loading">Loading…</p>
     </div>
 
-    <p id="attribution">
-        Bathymetry: GEBCO Compilation Group (2023) GEBCO 2023 Grid
-        (<a href="https://doi.org/10.5285/f98b053b-0cbc-6c23-e053-6c86abc0af7b">doi:10.5285/f98b053b-0cbc-6c23-e053-6c86abc0af7b</a>)
-    </p>
+    <div id="map-buttons" class="chrome">
+        <button id="compass-btn" type="button" aria-label="Reset to north-up" title="Reset to north-up">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+                <g id="compass-needle">
+                    <path d="M12 3 L16 12 L8 12 Z" fill="#ff5a4f"/>
+                    <path d="M12 21 L8 12 L16 12 Z" fill="currentColor"/>
+                </g>
+            </svg>
+        </button>
+        <button id="home-btn" type="button" aria-label="Reset view" title="Reset view">
+            <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M4 12a8 8 0 1 0 2.4-5.7"/>
+                <path d="M4 4v5h5"/>
+            </svg>
+        </button>
+    </div>
+
+    <section id="panel" class="chrome">
+        <button id="panel-toggle" type="button" aria-expanded="false" aria-controls="panel-body">
+            <span class="grabber" aria-hidden="true"></span>
+            <span class="panel-heading">
+                <span id="place-title"></span>
+                <span id="place-source"></span>
+            </span>
+            <span class="chevron" aria-hidden="true"></span>
+        </button>
+        <div id="panel-body">
+            <p id="place-blurb"></p>
+
+            <div id="help-touch" class="help">
+                <h2>Gestures</h2>
+                <ul>
+                    <li>Drag with one finger to move</li>
+                    <li>Pinch to zoom</li>
+                    <li>Twist two fingers to rotate</li>
+                    <li>Drag two fingers up or down to tilt</li>
+                    <li>Double-tap to reset the view</li>
+                    <li>Tap to hide or show the controls</li>
+                </ul>
+            </div>
+            <div id="help-mouse" class="help">
+                <h2>Controls</h2>
+                <ul>
+                    <li>Drag: move</li>
+                    <li>Right-drag or Ctrl-drag: rotate and tilt</li>
+                    <li>Scroll: zoom</li>
+                    <li>W A S D or arrow keys: move</li>
+                    <li>Q / E: rotate · R / F: zoom</li>
+                    <li>Double-click: reset the view</li>
+                </ul>
+            </div>
+
+            <p id="attribution">
+                Bathymetry: GEBCO Compilation Group (2023) GEBCO 2023 Grid
+                (<a href="https://doi.org/10.5285/f98b053b-0cbc-6c23-e053-6c86abc0af7b">doi:10.5285/f98b053b-0cbc-6c23-e053-6c86abc0af7b</a>)
+            </p>
+        </div>
+    </section>
+
+    <div id="gesture-hint" hidden>Drag to move · Pinch to zoom · Twist to rotate</div>
 </body>
 </html>

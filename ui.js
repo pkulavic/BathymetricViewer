@@ -1,0 +1,136 @@
+// DOM side of the viewer: picker, info panel, compass, loading states, hint.
+// Knows nothing about three.js; main.js drives it through the returned API.
+import { PLACES, ATTRIBUTION_SHORT } from "./places.js";
+
+const $ = (id) => document.getElementById(id);
+
+const isTouchFirst = () => window.matchMedia("(pointer: coarse)").matches;
+const isLargeScreen = () =>
+  window.matchMedia("(min-width: 768px) and (min-height: 521px)").matches;
+
+export function initUI({ onPlaceSelected, onHome, onNorthUp }) {
+  const body = document.body;
+  const selector = $("dataset-selector");
+  const panel = $("panel");
+  const panelToggle = $("panel-toggle");
+  const needle = $("compass-needle");
+  const hint = $("gesture-hint");
+
+  // ---- place picker ----
+  for (const place of PLACES) {
+    const option = document.createElement("option");
+    option.value = place.id;
+    option.textContent = place.title;
+    selector.appendChild(option);
+  }
+  selector.addEventListener("change", () => {
+    onPlaceSelected(selector.value);
+    selector.blur(); // hand keyboard focus back to the map
+  });
+
+  // ---- info panel: tap to toggle, swipe up/down on the header ----
+  function setExpanded(expanded) {
+    panel.classList.toggle("expanded", expanded);
+    panelToggle.setAttribute("aria-expanded", String(expanded));
+  }
+  setExpanded(isLargeScreen());
+
+  let swipeStartY = null;
+  let swipeHandled = false;
+  panelToggle.addEventListener("pointerdown", (e) => {
+    swipeStartY = e.clientY;
+    swipeHandled = false;
+  });
+  panelToggle.addEventListener("pointerup", (e) => {
+    if (swipeStartY === null) return;
+    const dy = e.clientY - swipeStartY;
+    swipeStartY = null;
+    if (Math.abs(dy) > 30) {
+      // In landscape the panel hangs from the top, but up-to-open still reads
+      // naturally enough; keep one rule rather than two.
+      setExpanded(dy < 0);
+      swipeHandled = true;
+    }
+  });
+  panelToggle.addEventListener("click", () => {
+    if (swipeHandled) {
+      swipeHandled = false;
+      return;
+    }
+    setExpanded(!panel.classList.contains("expanded"));
+  });
+
+  // ---- map buttons ----
+  $("home-btn").addEventListener("click", onHome);
+  $("compass-btn").addEventListener("click", onNorthUp);
+
+  let lastNeedleDeg = null;
+  function setCompass(azimuthRad) {
+    // The needle points at north on screen. Rounded so we only touch the DOM
+    // when it visibly moves, not every frame.
+    const deg = Math.round((azimuthRad * 180) / Math.PI);
+    if (deg === lastNeedleDeg) return;
+    lastNeedleDeg = deg;
+    needle.style.transform = `rotate(${deg}deg)`;
+  }
+
+  // ---- immersive mode: hide all chrome ----
+  function toggleChrome() {
+    body.classList.toggle("immersive");
+  }
+
+  // ---- loading states ----
+  function setPlace(place) {
+    selector.value = place.id;
+    $("place-title").textContent = place.title;
+    $("place-source").textContent = ATTRIBUTION_SHORT;
+    $("place-blurb").textContent = place.blurb;
+    document.title = `${place.title} · Bathymetric Viewer`;
+  }
+  function setLoading(message) {
+    body.dataset.state = "loading";
+    $("loading").textContent = message;
+  }
+  function setError(message) {
+    body.dataset.state = "error";
+    $("loading").textContent = message;
+  }
+  function setReady() {
+    body.dataset.state = "ready";
+    maybeShowHint();
+  }
+
+  // ---- first-visit gesture hint (touch only) ----
+  const HINT_KEY = "bathy.hintSeen";
+  let hintTimer = null;
+  function maybeShowHint() {
+    if (!isTouchFirst()) return;
+    try {
+      if (localStorage.getItem(HINT_KEY)) return;
+      localStorage.setItem(HINT_KEY, "1");
+    } catch {
+      // Private mode or storage disabled: show it, just don't remember.
+    }
+    hint.hidden = false;
+    hintTimer = setTimeout(dismissHint, 6000);
+  }
+  function dismissHint() {
+    if (hint.hidden) return;
+    clearTimeout(hintTimer);
+    hint.classList.add("fading");
+    setTimeout(() => {
+      hint.hidden = true;
+      hint.classList.remove("fading");
+    }, 400);
+  }
+
+  return {
+    setPlace,
+    setLoading,
+    setError,
+    setReady,
+    setCompass,
+    toggleChrome,
+    dismissHint,
+  };
+}

@@ -14,18 +14,23 @@ real-phone numbers.
       build went from 11 s to ~1 s, and Hawaii time-to-first-frame on the phone
       profile from 9.1 s to 1.7 s (California 18.6 s to 4.3 s). Renders stayed
       pixel-identical.
-- [ ] **Mobile layout.** Full-bleed map. Slim top bar with the place picker
-      (≥44 px tall, ≥16 px font so iOS doesn't zoom on focus). Pull-up bottom
-      panel holding the place name, the "why it looks like this" text and the
-      GEBCO credit. `viewport-fit=cover` plus `env(safe-area-inset-*)`. In
-      landscape the panel becomes a left side panel. Tapping the map hides
-      all chrome. Remove the keyboard help panel on touch devices.
-- [ ] **Map gestures like Google Earth.** One finger drags the seafloor, pinch
-      zooms, two-finger twist rotates, two-finger vertical drag tilts.
-      Compass button resets north and tilt; reset button (and double-tap)
-      returns to the starting view. Add `touch-action: none` on the canvas.
-      Today a touch drag spins the camera and nothing moves or zooms.
-      Keep FlyControls as an optional desktop mode.
+- [x] **Mobile layout.** Full-bleed map. Slim top bar with the place picker
+      (44 px tall, 16 px font so iOS doesn't zoom on focus). Info panel with
+      the place name, a short explanation of the place, gesture help and the
+      GEBCO credit: a bottom panel on phones (tap or swipe the header to
+      open), a left side panel on landscape phones, a floating card on
+      desktop. Safe-area insets for the notch. Tap the map to hide all
+      controls. First-visit gesture hint on touch devices. Places live in
+      `places.js` and can be linked as `#hawaii`, `#california`, etc.
+- [x] **Map gestures like Google Earth.** One finger drags the seafloor, pinch
+      zooms toward your fingers, two-finger twist rotates, two-finger
+      vertical drag tilts. Compass button resets north; reset button and
+      double-tap return to the starting view. The starting view is fitted to
+      the screen shape and to the space not covered by the controls.
+      Desktop: drag, right-drag to rotate and tilt, scroll to zoom,
+      WASD/arrows to move, Q/E to rotate, R/F to zoom, double-click to reset.
+      FlyControls was replaced rather than kept as a separate mode; WASD
+      covers most of what it did.
 - [ ] **Phone screenshot check.** Commit the Playwright script used above:
       iPhone portrait and landscape plus desktop, for each dataset. It records
       time-to-first-frame and fails on an image diff. This is the light
@@ -48,16 +53,16 @@ real-phone numbers.
       visible detail, because the lighting detail comes from the texture.
       Fixes phone memory: switching to California currently peaks at
       ~460 MB of JS heap. See brief Phase 2.
-- [ ] **Bug: switching datasets mid-load starts a second renderer.**
-      `cleanup()` runs before the first load has a renderer to clean up, so
-      both loads finish, each appends a canvas and runs its own render loop.
-      Cancel stale loads with a token or `AbortController`.
 - [ ] **Render only when something changes**, and cap the pixel ratio around
       1.5 on touch devices, to save battery and heat. Keep the per-frame
       `syncRendererSize` check.
 - [ ] **Recover from WebGL context loss** when the phone backgrounds the tab:
       handle `webglcontextlost` and `webglcontextrestored`, or show a
       "tap to reload" overlay.
+
+- [x] **Bug: switching datasets mid-load started a second renderer.** The
+      renderer, camera and controls are now created once and only the mesh is
+      swapped, and stale downloads are cancelled with an `AbortController`.
 
 ## Then: make it beautiful
 
@@ -85,3 +90,7 @@ real-phone numbers.
 - [ ] Pioneer Seamount: its grid isn't georeferenced. Re-source it or drop
       it from the picker.
 - [ ] Favicon
+- [ ] Pioneer shows red patches (its NODATA value is 0, so real cells may be
+      misread). Covered by the Pioneer item above.
+- [ ] three.js is ~500 KB of the bundle (~120 KB gzipped). Import only what's
+      used, if first-load size starts to matter more than the data.
