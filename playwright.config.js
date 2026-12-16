@@ -1,9 +1,13 @@
 // Phone + desktop checks: `npm test`. Update reference screenshots after an
 // intended visual change with `npm run test:update`, and look at them before
 // committing.
+//
+// To check a deployed site instead of a local build:
+//   BASE_URL=https://seafloor-atlas.netlify.app/ npm test
 const { defineConfig } = require("@playwright/test");
 
 const PORT = 9300;
+const BASE_URL = process.env.BASE_URL;
 
 module.exports = defineConfig({
   testDir: "tests",
@@ -19,7 +23,7 @@ module.exports = defineConfig({
   workers: 2,
   reporter: [["list"]],
   use: {
-    baseURL: `http://localhost:${PORT}/`,
+    baseURL: BASE_URL || `http://localhost:${PORT}/`,
     trace: "off",
     launchOptions: {
       // Software rendering (SwiftShader) everywhere, so results don't depend
@@ -27,10 +31,12 @@ module.exports = defineConfig({
       args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"],
     },
   },
-  webServer: {
-    command: `npm run build && node tests/serve.js ${PORT}`,
-    url: `http://localhost:${PORT}/index.html`,
-    reuseExistingServer: false,
-    timeout: 120_000,
-  },
+  webServer: BASE_URL
+    ? undefined
+    : {
+        command: `npm run build && node tests/serve.js ${PORT}`,
+        url: `http://localhost:${PORT}/index.html`,
+        reuseExistingServer: false,
+        timeout: 120_000,
+      },
 });

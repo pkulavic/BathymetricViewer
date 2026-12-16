@@ -39,6 +39,8 @@ real-phone numbers.
       screenshots after an intended visual change; look at them before
       committing. A 2° camera change fails the screenshot tests. Takes ~3 min.
       Time-to-first-frame per place is recorded as a test annotation.
+      `BASE_URL=https://seafloor-atlas.netlify.app/ npm test` runs the same
+      suite against the deployed site.
 
 ## Next: load time and memory
 
