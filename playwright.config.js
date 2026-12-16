@@ -14,9 +14,10 @@ module.exports = defineConfig({
   timeout: 180_000,
   expect: {
     timeout: 120_000,
-    // Software GL is deterministic run to run, but allow a little slack so
-    // dithering or a single-pixel edge shift doesn't fail the suite.
-    toHaveScreenshot: { maxDiffPixelRatio: 0.01 },
+    // Software GL is deterministic run to run; allow a sliver of slack for
+    // edge pixels. Kept tight because some shots are mostly UI, where a
+    // color change to the visible map is only a few percent of the image.
+    toHaveScreenshot: { maxDiffPixelRatio: 0.003 },
   },
   // Each test renders millions of vertices in software; more workers just
   // starve each other.

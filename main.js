@@ -418,8 +418,6 @@ async function showPlace(place) {
   const terrain = buildTerrain(result.header, result.heights, { stride: VERTEX_STRIDE });
   terrainUniforms.heightMap.value = terrain.texture;
   terrainUniforms.maxDepth.value = terrain.stats.maxDepth;
-  terrainUniforms.hasNodata.value = terrain.nodata !== null;
-  terrainUniforms.nodataValue.value = terrain.nodata ?? 0;
   // Bounds come from the data (see setTerrainBounds), not from the flat grid.
   terrainMesh = new THREE.Mesh(terrain.geometry, material);
   scene.add(terrainMesh);
@@ -517,8 +515,16 @@ canvas.addEventListener("webglcontextrestored", () => {
   requestRender();
 });
 
-// Read-only hook for the tests.
-window.__bathy = { view: currentView, framesRendered: () => framesRendered };
+// Hook for the tests and for tuning in the console, e.g.
+//   __bathy.set("depthCurve", 0.6)
+window.__bathy = {
+  view: currentView,
+  framesRendered: () => framesRendered,
+  set(name, value) {
+    terrainUniforms[name].value = value;
+    requestRender();
+  },
+};
 
 showPlace(placeFromHash());
 animate();

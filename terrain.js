@@ -3,6 +3,7 @@
 //
 // The texture is RGBA half-float, one texel per grid cell:
 //   R = elevation (m)   G = dh/dx   B = dh/dz   (slopes, m per m)
+//   A = 1 for real data, 0 for NODATA (those cells are not drawn)
 // Storing slopes lets the fragment shader rebuild the surface normal for any
 // vertical exaggeration without touching geometry. Lighting detail therefore
 // comes from the texture rather than the vertex count, so phones can use a
@@ -11,7 +12,7 @@
 // Vertical exaggeration, the colormap and its depth range are uniforms:
 // changing them costs nothing.
 import * as THREE from "three";
-import { COLORMAP } from "./colormap.js";
+import { COLORMAP, LAND_MAX_M, LAND_STOPS } from "./colormap.js";
 
 // Horizontal spacing in world units (meters) per grid cell. Still the old
 // hardcoded value: the grids are in degrees, so this stretches east-west.
@@ -31,9 +32,14 @@ export function createTerrainMaterial() {
     heightMap: { value: null },
     colormap: { value: createColormapTexture() },
     exaggeration: { value: DEFAULT_EXAGGERATION },
-    maxDepth: { value: 1 }, // meters, positive: the bottom of the colormap
-    nodataValue: { value: 0 },
-    hasNodata: { value: false },
+    maxDepth: { value: 1 }, // meters, positive: the bottom of the ocean ramp
+    landMax: { value: LAND_MAX_M }, // meters: the top of the land ramp
+    // Ocean ramp shaping: t = shallowEnd * (1 - (depth / maxDepth) ^ depthCurve).
+    // depthCurve < 1 spends more of the ramp on shallow water (shelves are a
+    // few hundred meters against a ~6 km range); shallowEnd < 1 stops short of
+    // the palest colors so shallow water doesn't read as ice.
+    depthCurve: { value: 0.6 }, // chosen by eye on Hawaii and California
+    shallowEnd: { value: 0.9 },
   };
 
   const material = new THREE.MeshPhongMaterial({
@@ -70,22 +76,26 @@ export function createTerrainMaterial() {
         uniform sampler2D colormap;
         uniform float exaggeration;
         uniform float maxDepth;
-        uniform float nodataValue;
-        uniform bool hasNodata;
+        uniform float landMax;
+        uniform float depthCurve;
+        uniform float shallowEnd;
         varying vec2 vTerrainUv;
 
+        // colormap: 256x2, row 0 = ocean (deep -> shallow), row 1 = land
+        // (sea level -> landMax). Sampled at texel centers along each row.
+        vec3 ramp(float t, float row) {
+          return texture(colormap, vec2(0.5 / 256.0 + clamp(t, 0.0, 1.0) * (255.0 / 256.0), row)).rgb;
+        }
         vec3 terrainColor(float h) {
-          if (hasNodata && abs(h - nodataValue) < 0.5) return vec3(1.0, 0.0, 0.0);
-          if (h > 0.0) return vec3(0.0, 0.5, 0.0); // land: flat green for now
-          // Shallow = 1, deep = 0, quantized to the 256 colormap entries.
-          float t = 1.0 - min(abs(h) / maxDepth, 1.0);
-          float index = clamp(floor(t * 255.0), 0.0, 255.0);
-          return texture(colormap, vec2((index + 0.5) / 256.0, 0.5)).rgb;
+          if (h > 0.0) return ramp(h / landMax, 0.75);
+          float depth = clamp(-h / maxDepth, 0.0, 1.0);
+          return ramp(shallowEnd * (1.0 - pow(depth, depthCurve)), 0.25);
         }`
       )
       .replace(
         "#include <color_fragment>",
         `vec4 terrainSample = texture(heightMap, vTerrainUv);
+        if (terrainSample.a < 0.5) discard; // NODATA
         diffuseColor.rgb = terrainColor(terrainSample.r);`
       )
       .replace(
@@ -106,12 +116,29 @@ export function createTerrainMaterial() {
 }
 
 function createColormapTexture() {
-  const data = new Float32Array(256 * 4);
-  COLORMAP.forEach(([r, g, b], i) => data.set([r, g, b, 1], i * 4));
-  const texture = new THREE.DataTexture(data, 256, 1, THREE.RGBAFormat, THREE.FloatType);
-  texture.minFilter = texture.magFilter = THREE.NearestFilter;
+  const data = new Uint8Array(256 * 2 * 4);
+  const put = (row, i, [r, g, b]) => data.set([r, g, b, 1].map((c) => Math.round(c * 255)), (row * 256 + i) * 4);
+  COLORMAP.forEach((rgb, i) => put(0, i, rgb));
+  for (let i = 0; i < 256; i++) put(1, i, landColor((i / 255) * LAND_MAX_M));
+  // 8-bit so it can be linearly filtered everywhere (float textures can't be
+  // on iOS); the ramps are smooth enough that 8 bits per channel is plenty.
+  const texture = new THREE.DataTexture(data, 256, 2, THREE.RGBAFormat, THREE.UnsignedByteType);
+  texture.minFilter = texture.magFilter = THREE.LinearFilter;
+  texture.wrapS = texture.wrapT = THREE.ClampToEdgeWrapping;
   texture.needsUpdate = true;
   return texture;
+}
+
+function landColor(elevation) {
+  for (let i = 1; i < LAND_STOPS.length; i++) {
+    const [e1, c1] = LAND_STOPS[i];
+    if (elevation <= e1 || i === LAND_STOPS.length - 1) {
+      const [e0, c0] = LAND_STOPS[i - 1];
+      const t = Math.min(1, Math.max(0, (elevation - e0) / (e1 - e0)));
+      return c0.map((c, k) => c + (c1[k] - c) * t);
+    }
+  }
+  return LAND_STOPS[0][1];
 }
 
 // ---------------------------------------------------------------------------
@@ -122,35 +149,71 @@ function createColormapTexture() {
 // row 0 = north (see load_data.js). `stride`: use every Nth cell as a vertex.
 export function buildTerrain(header, heights, { stride = 1, exaggeration = DEFAULT_EXAGGERATION } = {}) {
   const { ncols: w, nrows: h, NODATA_value } = header;
-  const stats = gridStats(heights);
+  const valid = validMask(heights, Number.isFinite(NODATA_value) ? NODATA_value : null);
+  const stats = gridStats(heights, valid);
+  const filled = valid ? fillNodata(heights, valid, w, h) : heights;
   return {
-    texture: createHeightTexture(w, h, heights),
+    texture: createHeightTexture(w, h, filled, valid),
     geometry: createGridGeometry(w, h, stride, stats, exaggeration),
     stats,
-    nodata: Number.isFinite(NODATA_value) ? NODATA_value : null,
   };
 }
 
-function gridStats(heights) {
-  let min = Infinity;
-  let max = -Infinity;
-  // Reproduces the original createBuffer.js computation exactly, bug and all,
-  // so this change alters how terrain is drawn but not its colors. Any cell
-  // below the running value replaces it, so it ends up as roughly the last
-  // such cell scanned rather than the deepest; see BACKLOG.md.
-  let legacyMaxDepth = 0;
-  for (let i = 0; i < heights.length; i++) {
-    const e = heights[i];
-    if (e < min) min = e;
-    if (e > max) max = e;
-    if (!isNaN(e) && e < legacyMaxDepth) legacyMaxDepth = Math.abs(e);
+// Uint8Array (1 = real data), or null when every cell is real.
+function validMask(heights, nodata) {
+  let mask = null;
+  for (let k = 0; k < heights.length; k++) {
+    const e = heights[k];
+    if (Number.isNaN(e) || e === nodata) {
+      mask ??= new Uint8Array(heights.length).fill(1);
+      mask[k] = 0;
+    }
   }
-  return { min, max, maxDepth: legacyMaxDepth || 1 };
+  return mask;
 }
 
-function createHeightTexture(w, h, heights) {
+function gridStats(heights, valid) {
+  let min = Infinity;
+  let max = -Infinity;
+  for (let k = 0; k < heights.length; k++) {
+    if (valid && !valid[k]) continue;
+    const e = heights[k];
+    if (e < min) min = e;
+    if (e > max) max = e;
+  }
+  // The ocean ramp spans sea level to the deepest real cell.
+  return { min, max, maxDepth: Math.max(1, -min) };
+}
+
+// Give each NODATA cell the value of its nearest real cell (breadth-first
+// from the real ones), so slopes next to a gap stay sane. The cells are
+// still flagged in the texture's alpha and not drawn.
+function fillNodata(heights, valid, w, h) {
+  const out = Float32Array.from(heights);
+  const done = Uint8Array.from(valid);
+  const queue = new Int32Array(heights.length);
+  let head = 0;
+  let tail = 0;
+  for (let k = 0; k < heights.length; k++) if (done[k]) queue[tail++] = k;
+  while (head < tail) {
+    const k = queue[head++];
+    const i = (k / w) | 0;
+    const j = k - i * w;
+    for (const nb of [j > 0 ? k - 1 : -1, j < w - 1 ? k + 1 : -1, i > 0 ? k - w : -1, i < h - 1 ? k + w : -1]) {
+      if (nb >= 0 && !done[nb]) {
+        done[nb] = 1;
+        out[nb] = out[k];
+        queue[tail++] = nb;
+      }
+    }
+  }
+  return out;
+}
+
+function createHeightTexture(w, h, heights, valid) {
   const data = new Uint16Array(w * h * 4);
   const one = toHalf(1);
+  const zero = toHalf(0);
   for (let i = 0; i < h; i++) {
     const up = i > 0 ? -w : 0;
     const down = i < h - 1 ? w : 0;
@@ -167,7 +230,7 @@ function createHeightTexture(w, h, heights) {
       data[p] = toHalf(heights[k]);
       data[p + 1] = toHalf(gx);
       data[p + 2] = toHalf(gz);
-      data[p + 3] = one;
+      data[p + 3] = !valid || valid[k] ? one : zero;
     }
   }
   const texture = new THREE.DataTexture(data, w, h, THREE.RGBAFormat, THREE.HalfFloatType);

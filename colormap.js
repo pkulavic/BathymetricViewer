@@ -258,3 +258,16 @@ export const COLORMAP = [
   [ 0.98746841, 0.93422029, 0.59506489],
   [ 0.99408058, 0.93672758, 0.60267   ]
 ];
+
+// Land: elevation (m) -> RGB, interpolated linearly between stops. A fixed
+// domain, not per-grid, so the same height has the same color in every place.
+// Lowland green through olive and brown to pale rock at the highest summits.
+export const LAND_MAX_M = 4500;
+export const LAND_STOPS = [
+  [0, [0.30, 0.45, 0.24]],
+  [300, [0.42, 0.52, 0.29]],
+  [1000, [0.60, 0.57, 0.38]],
+  [2000, [0.56, 0.46, 0.34]],
+  [3200, [0.64, 0.60, 0.56]],
+  [4500, [0.93, 0.93, 0.92]],
+];

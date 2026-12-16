@@ -85,12 +85,18 @@ real-phone numbers.
 
 ## Then: make it beautiful
 
-- [ ] **Bug: depth range and missing-data handling.** `maxDepth` ends up as
-      the last negative cell scanned rather than the deepest (Hawaii:
-      computed 5162 m, actual 6050 m), which also makes shallow water render
-      white. The NODATA check compares a scaled value, so it never matches.
-      The `elevation < -6250` branch can never run.
-- [ ] **Separate land color ramp**; land is currently one flat green.
+- [x] **Depth range and missing data.** The ocean ramp now spans sea level
+      to the true deepest cell (Hawaii 6050 m, not 5162 m). NODATA cells are
+      flagged in the height texture and not drawn; their heights are filled
+      from the nearest real cell so slopes beside a gap stay sane (fixes
+      Pioneer's red patches). The ocean ramp is shaped:
+      `t = 0.9 · (1 − (depth/max)^0.6)`. That gives shelves more of the ramp
+      and stops before the palest end, so shallow water reads light green,
+      not white. Tunable live: `__bathy.set("depthCurve", …)` /
+      `("shallowEnd", …)` in the console.
+- [x] **Land color ramp**: lowland green → olive → brown → pale rock, over a
+      fixed 0–4500 m so a height is the same color everywhere
+      (`colormap.js`).
 - [ ] **Real projection**: cell size is hardcoded at 450 m, so California is
       stretched up to 35% east–west. See brief bug #2.
 - [ ] **Live vertical-exaggeration slider** (1×–20×). On phones, use the
@@ -111,5 +117,8 @@ real-phone numbers.
 - [ ] Favicon
 - [ ] Pioneer shows red patches (its NODATA value is 0, so real cells may be
       misread). Covered by the Pioneer item above.
+- [ ] California shows a straight east–west seam across the deep ocean,
+      about a third of the way down. It's in the source grid (likely a GEBCO
+      compilation boundary), not the renderer.
 - [ ] three.js is ~500 KB of the bundle (~120 KB gzipped). Import only what's
       used, if first-load size starts to matter more than the data.
