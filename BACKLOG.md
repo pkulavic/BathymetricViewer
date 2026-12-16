@@ -42,12 +42,16 @@ real-phone numbers.
 
 ## Next: load time and memory
 
-- [ ] **Compact data format.** Store heights as int16 packed into the R/G
-      channels of a lossless WebP. Hawaii: 10.1 MB text to 1.25 MB.
-      California: 29 MB to 4.0 MB. The browser decodes it off the main
-      thread. Decode with `colorSpaceConversion: 'none'` and
-      `premultiplyAlpha: 'none'` so bytes come through exact. Add the new
-      files to the allowlist in `scripts/assemble-site.sh`.
+- [x] **Compact data format.** Each grid also ships as `data/<name>.webp`,
+      storing int16 meters in the R/G channels, losslessly, plus a
+      `data/<name>.json` header with a checksum. Generate both with
+      `python_scripts/asc_to_webp.py`. Netlify already Brotli-compresses the
+      `.asc`, so the real on-the-wire savings: Hawaii 2.9 → 1.25 MB,
+      California 8.9 → 4.0 MB, Pioneer 1.75 → 0.31 MB. If a browser decodes
+      the WebP inexactly (checksum mismatch) or can't load it, the viewer
+      falls back to the `.asc`, so the `.asc` files still ship.
+      **Unverified on real iOS Safari**: only Chromium is available for
+      testing here. Check the console for a "falling back" warning.
 - [ ] **Instant preview image.** Show a ~100 KB still taken from the starting
       camera pose as soon as the page opens, then crossfade to the live
       render. Reuse the same image as `og:image` for link previews.

@@ -1,0 +1,11 @@
+{
+  "source": "hawaii.asc",
+  "ncols": 1663,
+  "nrows": 1044,
+  "xllcorner": -160.891666666667,
+  "yllcorner": 18.270833333333,
+  "cellsize": 0.004166666667,
+  "NODATA_value": -32767.0,
+  "encoding": "elevation_m = (R << 8 | G) - 32768; row 0 is north",
+  "checksum": 50256146123
+}

@@ -22,6 +22,19 @@
     Cache-Control = "public, max-age=31536000"
 
 [[headers]]
+  for = "/data/*.webp"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000"
+
+# The header carries the heightmap's checksum. Kept short-lived so that if a
+# grid is regenerated in place, a stale cached .webp fails the checksum and the
+# viewer falls back to .asc rather than rendering wrong data.
+[[headers]]
+  for = "/data/*.json"
+  [headers.values]
+    Cache-Control = "public, max-age=3600"
+
+[[headers]]
   for = "/dist/*"
   [headers.values]
     Cache-Control = "public, max-age=3600"

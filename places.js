@@ -4,7 +4,7 @@ export const PLACES = [
   {
     id: "hawaii",
     title: "Hawaiian Islands",
-    file: "data/hawaii.asc",
+    grid: "data/hawaii", // .webp + .json, falling back to .asc
     blurb:
       "The islands are the tops of volcanoes built by a hotspot beneath the " +
       "Pacific Plate. The plate drifts northwest over it, so the islands get " +
@@ -15,7 +15,7 @@ export const PLACES = [
   {
     id: "california",
     title: "California Margin",
-    file: "data/california.asc",
+    grid: "data/california", // .webp + .json, falling back to .asc
     blurb:
       "Here the continental shelf is narrow, and canyons such as Monterey cut " +
       "deep into the slope. In the south, the Continental Borderland is a " +
@@ -26,7 +26,7 @@ export const PLACES = [
   {
     id: "pioneer",
     title: "Pioneer Seamount",
-    file: "data/pioneer.asc",
+    grid: "data/pioneer", // .webp + .json, falling back to .asc
     blurb:
       "A seamount off central California, west of Half Moon Bay. Note: this " +
       "grid has no geographic coordinates, so its scale is approximate.",

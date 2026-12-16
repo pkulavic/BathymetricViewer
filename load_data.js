@@ -1,11 +1,87 @@
-// Throws on failure; the caller decides how to show it. Pass an AbortSignal to
-// cancel a download that is no longer wanted (e.g. the user picked another place).
-export async function loadESRIASCII(url, { signal } = {}) {
+// Grid loading. Every loader returns { header, heights }:
+//   header  — ESRI-style: ncols, nrows, NODATA_value (+ georeference if known)
+//   heights — Float32Array of ncols * nrows elevations in meters, row-major,
+//             row 0 = north
+//
+// Pass an AbortSignal to cancel a download that is no longer wanted. Loaders
+// throw on failure; the caller decides how to show it.
+
+// Load data/<name>.webp + data/<name>.json (written by
+// python_scripts/asc_to_webp.py). ~2.3x smaller on the wire than the
+// Brotli-compressed .asc, and no text parsing. If the browser can't decode the
+// image exactly (checksum mismatch, or no WebP support), fall back to .asc.
+export async function loadGrid(basePath, { signal } = {}) {
+  try {
+    return await loadHeightmapWebP(basePath, { signal });
+  } catch (error) {
+    if (signal?.aborted) throw error;
+    console.warn(`${basePath}.webp unusable (${error.message}); falling back to .asc`);
+    return loadESRIASCII(`${basePath}.asc`, { signal });
+  }
+}
+
+const OFFSET = 32768;
+
+async function loadHeightmapWebP(basePath, { signal }) {
+  const [meta, blob] = await Promise.all([
+    fetchOk(`${basePath}.json`, signal).then((r) => r.json()),
+    fetchOk(`${basePath}.webp`, signal).then((r) => r.blob()),
+  ]);
+
+  // 'none' on both: the pixels are data, not colors. Any color management or
+  // premultiplication would corrupt the elevations.
+  const bitmap = await createImageBitmap(blob, {
+    colorSpaceConversion: "none",
+    premultiplyAlpha: "none",
+  });
+  const { width, height } = bitmap;
+  if (width !== meta.ncols || height !== meta.nrows) {
+    throw new Error(`image is ${width}x${height}, header says ${meta.ncols}x${meta.nrows}`);
+  }
+
+  const canvas =
+    typeof OffscreenCanvas !== "undefined"
+      ? new OffscreenCanvas(width, height)
+      : Object.assign(document.createElement("canvas"), { width, height });
+  const ctx = canvas.getContext("2d", { willReadFrequently: true });
+  ctx.drawImage(bitmap, 0, 0);
+  bitmap.close?.();
+  const px = ctx.getImageData(0, 0, width, height).data;
+
+  const heights = new Float32Array(width * height);
+  let checksum = 0;
+  for (let i = 0, p = 0; i < heights.length; i++, p += 4) {
+    const u = (px[p] << 8) | px[p + 1];
+    checksum += u;
+    heights[i] = u - OFFSET;
+  }
+  if (checksum !== meta.checksum) {
+    throw new Error(`checksum mismatch (decoded ${checksum}, expected ${meta.checksum})`);
+  }
+
+  return {
+    header: {
+      ncols: meta.ncols,
+      nrows: meta.nrows,
+      xllcorner: meta.xllcorner,
+      yllcorner: meta.yllcorner,
+      cellsize: meta.cellsize,
+      NODATA_value: meta.NODATA_value,
+    },
+    heights,
+  };
+}
+
+async function fetchOk(url, signal) {
   const response = await fetch(url, { signal });
   if (!response.ok) {
     throw new Error(`${response.status} ${response.statusText} fetching ${url}`);
   }
-  const text = await response.text();
+  return response;
+}
+
+export async function loadESRIASCII(url, { signal } = {}) {
+  const text = await (await fetchOk(url, signal)).text();
   const lines = text.split('\n');
 
   // Without this, a 404's HTML body parses into a header of all-NaN and
@@ -18,22 +94,24 @@ export async function loadESRIASCII(url, { signal } = {}) {
   if (!Number.isFinite(header.ncols) || !Number.isFinite(header.nrows)) {
     throw new Error(`${url} is not an ESRI ASCII grid (bad header)`);
   }
+
   // ESRI ASCII data rows are conventionally written with a leading space, so
   // an untrimmed split yields an empty first token. Trimming handles that
   // without the previous unconditional shift(), which silently dropped the
   // first real column on any file written without the leading space.
-  const data = [];
-  for (let i = 6; i < lines.length; i++) {
+  const heights = new Float32Array(header.ncols * header.nrows);
+  let row = 0;
+  for (let i = 6; i < lines.length && row < header.nrows; i++) {
     const line = lines[i].trim();
     if (!line) continue;
-    data.push(line.split(/\s+/).map(Number));
+    const values = line.split(/\s+/);
+    for (let j = 0; j < header.ncols; j++) heights[row * header.ncols + j] = Number(values[j]);
+    row++;
   }
 
-  if (data.length !== header.nrows) {
-    console.warn(
-      `${url}: header declares ${header.nrows} rows, parsed ${data.length}`
-    );
+  if (row !== header.nrows) {
+    console.warn(`${url}: header declares ${header.nrows} rows, parsed ${row}`);
   }
 
-  return { header, data };
+  return { header, heights };
 }

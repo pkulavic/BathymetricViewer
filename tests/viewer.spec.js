@@ -178,6 +178,32 @@ test.describe("phone, portrait", () => {
 });
 
 // Tap timing needs a page that renders reasonably fast in software GL.
+test.describe("data loading", () => {
+  test.use(IPHONE);
+
+  test("uses the compact heightmap, not the text grid", async ({ page }) => {
+    const requested = [];
+    const warnings = [];
+    page.on("request", (r) => requested.push(new URL(r.url()).pathname));
+    page.on("console", (m) => m.type() === "warning" && warnings.push(m.text()));
+    await open(page, "#hawaii", { skipHint: true });
+    expect(requested).toContain("/data/hawaii.webp");
+    expect(requested).toContain("/data/hawaii.json");
+    expect(requested).not.toContain("/data/hawaii.asc");
+    expect(warnings.filter((w) => w.includes("falling back"))).toEqual([]);
+  });
+
+  test("falls back to the text grid if the heightmap is unusable", async ({ page }) => {
+    await page.route("**/data/hawaii.webp", (route) => route.fulfill({ status: 404, body: "" }));
+    const requested = [];
+    page.on("request", (r) => requested.push(new URL(r.url()).pathname));
+    await open(page, "#hawaii", { skipHint: true });
+    expect(requested).toContain("/data/hawaii.asc");
+    const v = await view(page);
+    expect(Number.isFinite(v.d)).toBe(true);
+  });
+});
+
 test.describe("phone taps", () => {
   test.use({ ...IPHONE, deviceScaleFactor: 1 });
 

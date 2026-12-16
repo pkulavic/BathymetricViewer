@@ -263,7 +263,9 @@ const COLORMAP = [
   [ 0.99408058, 0.93672758, 0.60267   ]
 ];
 
-export function createBufferGeometry(header, data) {
+// `heights`: Float32Array of ncols * nrows elevations in meters, row-major,
+// row 0 = north (see load_data.js).
+export function createBufferGeometry(header, heights) {
     // Creates a 3D terrain geometry with color-coded elevation data for land and underwater features using Three.js BufferGeometry.
 
     const { ncols, nrows, NODATA_value } = header;
@@ -278,7 +280,7 @@ export function createBufferGeometry(header, data) {
   
     for (let i = 0; i < nrows; i++) {
       for (let j = 0; j < ncols; j++) {
-        const elevation = data[i][j];
+        const elevation = heights[i * ncols + j];
         const x = j * cellsize;
         const y = elevation * elevationScale;
         const z = i * cellsize;
@@ -303,7 +305,7 @@ export function createBufferGeometry(header, data) {
 
     for (let i = 0; i < nrows; i++) {
       for (let j = 0; j < ncols; j++) {
-        const elevation = data[i][j];
+        const elevation = heights[i * ncols + j];
         if (!isNaN(elevation)) {
           if (elevation < maxDepth) {
             maxDepth = Math.abs(elevation);

@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { MapControls } from "three/examples/jsm/controls/MapControls.js";
-import { loadESRIASCII } from "./load_data.js";
+import { loadGrid } from "./load_data.js";
 import { createBufferGeometry } from "./createBuffer.js";
 import { PLACES } from "./places.js";
 import { initUI } from "./ui.js";
@@ -392,7 +392,7 @@ async function showPlace(place) {
 
   let result;
   try {
-    result = await loadESRIASCII(place.file, { signal });
+    result = await loadGrid(place.grid, { signal });
     if (signal.aborted) return;
     // Let the browser paint the loading state before the synchronous build.
     await nextFrame();
@@ -404,7 +404,7 @@ async function showPlace(place) {
     return;
   }
 
-  const geometry = createBufferGeometry(result.header, result.data);
+  const geometry = createBufferGeometry(result.header, result.heights);
   terrainMesh = new THREE.Mesh(geometry, material);
   scene.add(terrainMesh);
   terrainBox = new THREE.Box3().setFromObject(terrainMesh);

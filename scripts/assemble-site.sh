@@ -18,8 +18,13 @@ cp index.html styles.css loading.gif "$SITE/"
 cp -r dist "$SITE/"
 
 cp data/sources.json "$SITE/data/"
+# Each grid ships as a compact heightmap (.webp + .json header) plus the .asc
+# it was made from, which the viewer falls back to if a browser can't decode
+# the WebP exactly. Regenerate with python_scripts/asc_to_webp.py.
 for grid in "${GRIDS[@]}"; do
-  cp "data/$grid.asc" "$SITE/data/$grid.asc"
+  for ext in webp json asc; do
+    cp "data/$grid.$ext" "$SITE/data/$grid.$ext"
+  done
 done
 
 # The bundle is the one thing whose absence silently yields a blank page.
