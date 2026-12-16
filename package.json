@@ -4,9 +4,10 @@
   "description": "",
   "main": "main.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
+    "test": "playwright test",
     "start": "webpack serve --open",
-    "build": "webpack --mode production"
+    "build": "webpack --mode production",
+    "test:update": "playwright test --update-snapshots"
   },
   "keywords": [],
   "author": "",
@@ -15,6 +16,7 @@
     "three": "^0.162.0"
   },
   "devDependencies": {
+    "@playwright/test": "1.63.0",
     "fs-extra": "^11.2.0",
     "papaparse": "^5.4.1",
     "webpack": "^5.90.3",

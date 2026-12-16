@@ -1,0 +1,293 @@
+// End-to-end checks for the viewer on phone and desktop.
+//
+// Two kinds of test:
+//  - Behaviour: gestures, buttons, panel, place switching. These read the
+//    camera through window.__bathy.view() rather than comparing pixels.
+//  - Screenshots: reference images in tests/viewer.spec.js-snapshots/,
+//    rendered at 1x to keep them small.
+//
+// Software GL renders the big grids at ~2 fps, so touch input is sent through
+// CDP with explicit timestamps where timing matters (taps).
+const { test, expect, devices } = require("@playwright/test");
+
+// devices[] entries carry defaultBrowserType, which test.use() rejects inside
+// a describe block.
+const device = (name, extra = {}) => {
+  const { defaultBrowserType, ...rest } = devices[name];
+  return { ...rest, ...extra };
+};
+const IPHONE = device("iPhone 13");
+const IPHONE_LANDSCAPE = device("iPhone 13 landscape");
+const DESKTOP = { viewport: { width: 1280, height: 800 } };
+
+const SETTLE_MS = 900; // control damping + camera flights
+
+async function open(page, hash = "", { skipHint = false } = {}) {
+  if (skipHint) {
+    await page.addInitScript(() => localStorage.setItem("bathy.hintSeen", "1"));
+  }
+  const start = Date.now();
+  await page.goto(`index.html${hash}`);
+  await waitReady(page);
+  const ms = Date.now() - start;
+  test.info().annotations.push({ type: "time-to-first-frame", description: `${hash || "#hawaii"}: ${ms} ms` });
+  return ms;
+}
+
+const waitReady = (page) =>
+  page.waitForFunction(() => document.body.dataset.state === "ready", null, { timeout: 120_000 });
+
+const view = (page) =>
+  page.evaluate(() => {
+    const v = window.__bathy.view();
+    return { x: v.target.x, z: v.target.z, d: v.distance, polar: v.polar, az: v.azimuth };
+  });
+
+const immersive = (page) => page.evaluate(() => document.body.classList.contains("immersive"));
+
+async function touchscreen(page) {
+  const cdp = await page.context().newCDPSession(page);
+  return {
+    send(type, points, timestamp) {
+      return cdp.send("Input.dispatchTouchEvent", {
+        type,
+        ...(timestamp ? { timestamp } : {}),
+        touchPoints: points.map(([x, y], id) => ({ x, y, id })),
+      });
+    },
+    async drag(pointsAt, steps = 10) {
+      await this.send("touchStart", pointsAt(0));
+      for (let i = 1; i <= steps; i++) await this.send("touchMove", pointsAt(i));
+      await this.send("touchEnd", []);
+      await page.waitForTimeout(SETTLE_MS);
+    },
+    // Queue the whole sequence without waiting for each ack, stamped like a
+    // real finger; otherwise slow frames stretch a tap past the tap window.
+    taps(n, x, y) {
+      const t0 = Date.now() / 1000;
+      const sends = [];
+      for (let i = 0; i < n; i++) {
+        sends.push(this.send("touchStart", [[x, y]], t0 + i * 0.12));
+        sends.push(this.send("touchEnd", [], t0 + i * 0.12 + 0.06));
+      }
+      return Promise.all(sends);
+    },
+  };
+}
+
+function overlaps(a, b) {
+  return a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+}
+
+async function chromeBoxes(page) {
+  const boxes = {};
+  for (const id of ["topbar", "panel", "map-buttons"]) boxes[id] = await page.locator(`#${id}`).boundingBox();
+  return boxes;
+}
+
+// ---------------------------------------------------------------------------
+
+test.describe("phone, portrait", () => {
+  test.use(IPHONE);
+
+  test("layout fits a phone", async ({ page }) => {
+    await open(page);
+    await expect(page.locator("#gesture-hint")).toBeVisible();
+
+    const picker = await page.locator("#dataset-selector").boundingBox();
+    expect(picker.height).toBeGreaterThanOrEqual(44);
+
+    const b = await chromeBoxes(page);
+    expect(overlaps(b.topbar, b.panel)).toBe(false);
+    expect(overlaps(b["map-buttons"], b.panel)).toBe(false);
+    expect(overlaps(b.topbar, b["map-buttons"])).toBe(false);
+
+    await expect(page.locator("#panel-body")).toBeHidden();
+    await page.locator("#panel-toggle").tap();
+    await expect(page.locator("#place-blurb")).toBeVisible();
+    await expect(page.locator("#help-touch")).toBeVisible();
+    await expect(page.locator("#help-mouse")).toBeHidden();
+  });
+
+  test("gestures: pan, pinch, twist, tilt, compass", async ({ page }) => {
+    await open(page);
+    const touch = await touchscreen(page);
+    const home = await view(page);
+
+    await touch.drag((i) => [[195 + i * 8, 400 + i * 6]]);
+    let v = await view(page);
+    expect(Math.hypot(v.x - home.x, v.z - home.z), "one finger pans").toBeGreaterThan(1000);
+    expect(Math.abs(v.az - home.az), "one finger doesn't rotate").toBeLessThan(0.01);
+    await expect(page.locator("#gesture-hint")).toBeHidden({ timeout: 2000 });
+
+    let before = v;
+    await touch.drag((i) => [[150 - i * 8, 400], [240 + i * 8, 400]]);
+    v = await view(page);
+    expect(v.d, "pinch out zooms in").toBeLessThan(before.d * 0.8);
+
+    before = v;
+    await touch.drag((i) => {
+      const a = i * 0.06;
+      return [[195 - 60 * Math.cos(a), 400 - 60 * Math.sin(a)], [195 + 60 * Math.cos(a), 400 + 60 * Math.sin(a)]];
+    });
+    v = await view(page);
+    expect(v.az - before.az, "clockwise twist turns the map clockwise").toBeGreaterThan(0.4);
+    expect(v.az - before.az).toBeLessThan(0.8);
+    await expect(page.locator("#compass-needle")).toHaveAttribute(
+      "style",
+      `transform: rotate(${Math.round((v.az * 180) / Math.PI)}deg);`
+    );
+
+    before = v;
+    await touch.drag((i) => [[150, 450 - i * 8], [240, 450 - i * 8]]);
+    v = await view(page);
+    expect(Math.abs(v.polar - before.polar), "two-finger vertical drag tilts").toBeGreaterThan(0.1);
+
+    await page.locator("#compass-btn").tap();
+    await page.waitForTimeout(SETTLE_MS);
+    expect(Math.abs((await view(page)).az), "compass → north-up").toBeLessThan(0.01);
+
+    await page.locator("#home-btn").tap();
+    await page.waitForTimeout(SETTLE_MS);
+    v = await view(page);
+    expect(Math.abs(v.d - home.d) / home.d, "reset button → home").toBeLessThan(0.01);
+  });
+
+  test("switching places mid-load leaves one renderer", async ({ page }) => {
+    await open(page);
+    const picker = page.locator("#dataset-selector");
+    await picker.selectOption("california");
+    await page.waitForTimeout(150);
+    await picker.selectOption("pioneer");
+    await page.waitForTimeout(150);
+    await picker.selectOption("hawaii");
+    await waitReady(page);
+    await page.waitForTimeout(2500); // let any stale load finish if it were going to
+    expect(await page.locator("canvas").count()).toBe(1);
+    await expect(page.locator("#place-title")).toHaveText("Hawaiian Islands");
+    expect(new URL(page.url()).hash).toBe("#hawaii");
+  });
+
+  test("every place loads", async ({ page }) => {
+    for (const id of ["hawaii", "california", "pioneer"]) {
+      await open(page, `#${id}`, { skipHint: true });
+      const v = await view(page);
+      expect([v.x, v.z, v.d].every(Number.isFinite), id).toBe(true);
+    }
+  });
+});
+
+// Tap timing needs a page that renders reasonably fast in software GL.
+test.describe("phone taps", () => {
+  test.use({ ...IPHONE, deviceScaleFactor: 1 });
+
+  test("double-tap resets the view; single tap toggles the controls", async ({ page }) => {
+    await open(page, "#pioneer", { skipHint: true });
+    const touch = await touchscreen(page);
+    const home = await view(page);
+
+    await touch.drag((i) => [[150 - i * 8, 400], [240 + i * 8, 400]]);
+    expect((await view(page)).d).toBeLessThan(home.d * 0.8);
+
+    await touch.taps(2, 195, 300);
+    await page.waitForTimeout(SETTLE_MS);
+    const v = await view(page);
+    expect(Math.abs(v.d - home.d) / home.d, "double-tap → home").toBeLessThan(0.01);
+    expect(await immersive(page), "double-tap doesn't hide controls").toBe(false);
+
+    await page.waitForTimeout(400);
+    await touch.taps(1, 195, 300);
+    await page.waitForTimeout(600);
+    expect(await immersive(page), "tap hides controls").toBe(true);
+    await touch.taps(1, 195, 300);
+    await page.waitForTimeout(600);
+    expect(await immersive(page), "tap shows controls").toBe(false);
+  });
+});
+
+test.describe("phone, landscape", () => {
+  test.use(IPHONE_LANDSCAPE);
+
+  test("deep link and side panel", async ({ page }) => {
+    await open(page, "#california", { skipHint: true });
+    await expect(page.locator("#place-title")).toHaveText("California Margin");
+    const b = await chromeBoxes(page);
+    expect(overlaps(b.topbar, b.panel)).toBe(false);
+    expect(overlaps(b["map-buttons"], b.panel)).toBe(false);
+  });
+});
+
+test.describe("desktop", () => {
+  test.use(DESKTOP);
+
+  test("mouse and keyboard", async ({ page }) => {
+    await open(page);
+    await expect(page.locator("#help-mouse")).toBeVisible();
+    await expect(page.locator("#help-touch")).toBeHidden();
+    await expect(page.locator("#gesture-hint")).toBeHidden();
+    const home = await view(page);
+
+    await page.mouse.move(640, 400);
+    await page.mouse.down();
+    await page.mouse.move(740, 450, { steps: 10 });
+    await page.mouse.up();
+    await page.waitForTimeout(SETTLE_MS);
+    let v = await view(page);
+    expect(Math.hypot(v.x - home.x, v.z - home.z), "drag pans").toBeGreaterThan(1000);
+
+    await page.mouse.wheel(0, -500);
+    await page.waitForTimeout(SETTLE_MS);
+    const zoomed = await view(page);
+    expect(zoomed.d, "wheel zooms").toBeLessThan(v.d);
+
+    await page.keyboard.down("KeyW");
+    await page.waitForTimeout(500);
+    await page.keyboard.up("KeyW");
+    await page.waitForTimeout(SETTLE_MS);
+    v = await view(page);
+    expect(v.z, "W moves north").toBeLessThan(zoomed.z - 100);
+
+    await page.keyboard.down("KeyE");
+    await page.waitForTimeout(400);
+    await page.keyboard.up("KeyE");
+    await page.waitForTimeout(SETTLE_MS);
+    expect(Math.abs((await view(page)).az), "E rotates").toBeGreaterThan(0.2);
+
+    await page.mouse.dblclick(640, 400);
+    await page.waitForTimeout(SETTLE_MS);
+    v = await view(page);
+    expect(Math.abs(v.d - home.d) / home.d, "double-click → home").toBeLessThan(0.01);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Reference screenshots (1x, so the PNGs stay small)
+// ---------------------------------------------------------------------------
+
+test.describe("screenshots", () => {
+  test.describe("phone", () => {
+    test.use({ ...IPHONE, deviceScaleFactor: 1 });
+    test("hawaii, portrait", async ({ page }) => {
+      await open(page, "#hawaii", { skipHint: true });
+      await expect(page).toHaveScreenshot("phone-hawaii.png");
+      await page.locator("#panel-toggle").tap();
+      await expect(page).toHaveScreenshot("phone-hawaii-panel.png");
+    });
+  });
+
+  test.describe("phone landscape", () => {
+    test.use({ ...IPHONE_LANDSCAPE, deviceScaleFactor: 1 });
+    test("california, landscape", async ({ page }) => {
+      await open(page, "#california", { skipHint: true });
+      await expect(page).toHaveScreenshot("landscape-california.png");
+    });
+  });
+
+  test.describe("desktop", () => {
+    test.use(DESKTOP);
+    test("hawaii, desktop", async ({ page }) => {
+      await open(page, "#hawaii");
+      await expect(page).toHaveScreenshot("desktop-hawaii.png");
+    });
+  });
+});

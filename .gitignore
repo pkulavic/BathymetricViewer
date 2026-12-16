@@ -22,3 +22,7 @@ data/scratch/
 # 68 MB / 11.4M cells — too big for git and too big for the current renderer.
 # Provenance is recorded in data/sources.json; refetch from GEBCO when needed.
 data/hawaii-extended.asc
+
+# Playwright output
+test-results/
+playwright-report/

@@ -31,10 +31,14 @@ real-phone numbers.
       WASD/arrows to move, Q/E to rotate, R/F to zoom, double-click to reset.
       FlyControls was replaced rather than kept as a separate mode; WASD
       covers most of what it did.
-- [ ] **Phone screenshot check.** Commit the Playwright script used above:
-      iPhone portrait and landscape plus desktop, for each dataset. It records
-      time-to-first-frame and fails on an image diff. This is the light
-      version of Phase 0 in the brief.
+- [x] **Phone and desktop test suite.** `npm test` runs Playwright with
+      software GL: 7 behaviour tests (gestures, taps, buttons, panel, place
+      switching, deep links, keyboard, layout overlap on iPhone portrait and
+      landscape and desktop) and 4 reference screenshots in
+      `tests/viewer.spec.js-snapshots/`. `npm run test:update` rewrites the
+      screenshots after an intended visual change; look at them before
+      committing. A 2° camera change fails the screenshot tests. Takes ~3 min.
+      Time-to-first-frame per place is recorded as a test annotation.
 
 ## Next: load time and memory
 
