@@ -63,6 +63,12 @@ controls.maxPolarAngle = MAX_TILT;
 // listener misses the initial zero-size case, and observing documentElement is
 // unreliable here because the canvas is itself part of what is being measured.
 // The comparison below is two integer tests — cheap enough to run every frame.
+//
+// Touch devices are capped lower: a phone at 3x renders 2.25x the pixels of
+// 2x, and per-pixel lighting makes that the dominant cost.
+const MAX_PIXEL_RATIO = window.matchMedia("(pointer: coarse)").matches ? 1.5 : 2;
+
+// Returns true if the canvas was resized (and so needs redrawing).
 function syncRendererSize() {
   // documentElement.clientWidth excludes the scrollbar; window.innerWidth does
   // not. Sizing a canvas to innerWidth makes the page overflow, which summons a
@@ -71,20 +77,21 @@ function syncRendererSize() {
   const doc = document.documentElement;
   const width = Math.max(1, doc.clientWidth);
   const height = Math.max(1, doc.clientHeight);
-  const pixelRatio = Math.min(window.devicePixelRatio, 2);
+  const pixelRatio = Math.min(window.devicePixelRatio, MAX_PIXEL_RATIO);
 
   const canvas = renderer.domElement;
   if (
     canvas.width === Math.floor(width * pixelRatio) &&
     canvas.height === Math.floor(height * pixelRatio)
   ) {
-    return;
+    return false;
   }
 
   renderer.setPixelRatio(pixelRatio);
   renderer.setSize(width, height);
   camera.aspect = width / height;
   camera.updateProjectionMatrix();
+  return true;
 }
 
 // ---------------------------------------------------------------------------
@@ -375,6 +382,7 @@ function removeTerrain() {
   terrainUniforms.heightMap.value = null;
   terrainMesh = null;
   terrainBox = null;
+  requestRender();
 }
 
 const nextFrame = () => new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve)));
@@ -430,6 +438,7 @@ async function showPlace(place) {
   syncRendererSize(); // homeView needs the real aspect ratio
   applyView(homeView());
   pendingReady = true;
+  requestRender();
 }
 
 function placeFromHash() {
@@ -448,32 +457,68 @@ const ui = initUI({
 
 window.addEventListener("hashchange", () => showPlace(placeFromHash()));
 
-// Read-only hook for the screenshot/interaction tests.
-window.__bathy = { view: currentView };
+// ---------------------------------------------------------------------------
+// Render loop: ticks every frame (cheap) but only draws when something has
+// changed, so an idle map costs no GPU time or battery. Camera movement of any
+// kind (gestures, keys, flights, damping) arrives as the controls' "change"
+// event; anything else that changes the picture calls requestRender().
+// ---------------------------------------------------------------------------
 
-// ---------------------------------------------------------------------------
-// Render loop
-// ---------------------------------------------------------------------------
+let needsRender = true;
+let framesRendered = 0;
+const requestRender = () => {
+  needsRender = true;
+};
+controls.addEventListener("change", requestRender);
 
 const clock = new THREE.Clock();
 
 function animate() {
   requestAnimationFrame(animate);
   const dt = Math.min(clock.getDelta(), 0.1);
-  syncRendererSize();
+  if (syncRendererSize()) requestRender();
   if (flight) {
     stepFlight(performance.now());
   } else {
     stepKeys(dt);
-    controls.update();
+    controls.update(); // advances damping; fires "change" if the camera moved
   }
   ui.setCompass(controls.getAzimuthalAngle());
+  if (!needsRender || contextLost) return;
+  needsRender = false;
   renderer.render(scene, camera);
+  framesRendered++;
   if (pendingReady) {
     pendingReady = false;
     ui.setReady();
   }
 }
+
+// ---------------------------------------------------------------------------
+// WebGL context loss. Mobile browsers drop the GPU context when the tab is
+// backgrounded or memory runs short. three.js already restores its resources
+// (all our textures and buffers keep their source data); we pause drawing,
+// redraw on restore, and offer a reload if the context doesn't come back.
+// ---------------------------------------------------------------------------
+
+let contextLost = false;
+let contextLostTimer = null;
+canvas.addEventListener("webglcontextlost", () => {
+  contextLost = true;
+  clearTimeout(contextLostTimer);
+  contextLostTimer = setTimeout(() => {
+    ui.setError("The browser unloaded the map to save memory.");
+  }, 4000);
+});
+canvas.addEventListener("webglcontextrestored", () => {
+  contextLost = false;
+  clearTimeout(contextLostTimer);
+  if (terrainMesh) ui.setReady();
+  requestRender();
+});
+
+// Read-only hook for the tests.
+window.__bathy = { view: currentView, framesRendered: () => framesRendered };
 
 showPlace(placeFromHash());
 animate();

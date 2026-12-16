@@ -62,6 +62,7 @@ export function initUI({ onPlaceSelected, onHome, onNorthUp }) {
 
   // ---- map buttons ----
   $("home-btn").addEventListener("click", onHome);
+  $("reload-btn").addEventListener("click", () => location.reload());
   $("compass-btn").addEventListener("click", onNorthUp);
 
   let lastNeedleDeg = null;

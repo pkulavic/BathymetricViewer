@@ -70,12 +70,15 @@ real-phone numbers.
       Screenshots match the CPU version within the 1% tolerance: colors
       deliberately still reproduce the old maxDepth bug, to be fixed
       separately.
-- [ ] **Render only when something changes**, and cap the pixel ratio around
-      1.5 on touch devices, to save battery and heat. Keep the per-frame
-      `syncRendererSize` check.
-- [ ] **Recover from WebGL context loss** when the phone backgrounds the tab:
-      handle `webglcontextlost` and `webglcontextrestored`, or show a
-      "tap to reload" overlay.
+- [x] **Render only when something changes.** The loop still ticks every
+      frame but draws only after the camera moves (any gesture, key,
+      animation or damping), the window resizes, or a place loads. An idle
+      map makes zero draw calls. Pixel ratio is capped at 1.5 on touch
+      devices (2 on desktop).
+- [x] **Recover from WebGL context loss.** three.js restores textures and
+      buffers itself. The viewer pauses drawing while the context is gone,
+      redraws when it returns, and shows a Reload button if it hasn't come
+      back within 4 s. Tested by forcing a context loss.
 - [x] **Bug: switching datasets mid-load started a second renderer.** The
       renderer, camera and controls are now created once and only the mesh is
       swapped, and stale downloads are cancelled with an `AbortController`.

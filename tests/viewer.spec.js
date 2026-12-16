@@ -207,6 +207,55 @@ test.describe("data loading", () => {
   });
 });
 
+test.describe("battery and resilience", () => {
+  test.use({ ...IPHONE, deviceScaleFactor: 1 });
+
+  const frames = (page) => page.evaluate(() => window.__bathy.framesRendered());
+
+  test("an idle map stops redrawing; moving it redraws", async ({ page }) => {
+    await open(page, "#pioneer", { skipHint: true });
+    await page.waitForTimeout(1500);
+    const idle = await frames(page);
+    await page.waitForTimeout(1500);
+    expect(await frames(page), "no redraws while idle").toBe(idle);
+
+    const touch = await touchscreen(page);
+    await touch.drag((i) => [[195 + i * 8, 400]]);
+    expect(await frames(page), "redraws while moving").toBeGreaterThan(idle);
+  });
+
+  // Center-of-canvas brightness, from a page screenshot (the WebGL buffer
+  // itself isn't readable after compositing).
+  async function centerIsLit(page) {
+    const png = await page.screenshot({ clip: { x: 185, y: 300, width: 20, height: 20 } });
+    // A black frame compresses to a tiny PNG; terrain doesn't.
+    return png.length > 600;
+  }
+
+  test("recovers when the browser drops and restores the GPU context", async ({ page }) => {
+    await open(page, "#pioneer", { skipHint: true });
+    expect(await centerIsLit(page)).toBe(true);
+    await page.evaluate(() => {
+      window.__loseCtx = document.querySelector("canvas").getContext("webgl2").getExtension("WEBGL_lose_context");
+      window.__loseCtx.loseContext();
+    });
+    // Proves the check can tell: with the context gone the canvas is blank.
+    await expect.poll(() => centerIsLit(page), { message: "blank while lost", timeout: 5_000 }).toBe(false);
+    await page.evaluate(() => window.__loseCtx.restoreContext());
+    await expect.poll(() => centerIsLit(page), { message: "terrain drawn again", timeout: 15_000 }).toBe(true);
+    await expect(page.locator("body")).toHaveAttribute("data-state", "ready");
+  });
+
+  test("offers a reload if the GPU context doesn't come back", async ({ page }) => {
+    await open(page, "#pioneer", { skipHint: true });
+    await page.evaluate(() =>
+      document.querySelector("canvas").getContext("webgl2").getExtension("WEBGL_lose_context").loseContext()
+    );
+    await expect(page.locator("#reload-btn")).toBeVisible({ timeout: 10_000 });
+    await expect(page.locator("#loading")).toContainText("unloaded the map");
+  });
+});
+
 test.describe("phone taps", () => {
   test.use({ ...IPHONE, deviceScaleFactor: 1 });
 

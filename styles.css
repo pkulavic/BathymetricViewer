@@ -152,6 +152,23 @@ body[data-state="error"] #loading-gif {
     display: none;
 }
 
+#reload-btn {
+    display: none;
+    pointer-events: auto;
+    min-height: var(--tap);
+    margin-top: 8px;
+    padding: 0 22px;
+    border-radius: 22px;
+    border: 1px solid var(--glass-border);
+    background: var(--glass);
+    font-size: 16px;
+    cursor: pointer;
+}
+
+body[data-state="error"] #reload-btn {
+    display: block;
+}
+
 #loading {
     margin: 0;
     font-size: 15px;
