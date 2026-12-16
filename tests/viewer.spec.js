@@ -266,17 +266,20 @@ test.describe("desktop", () => {
     const zoomed = await view(page);
     expect(zoomed.d, "wheel zooms").toBeLessThan(v.d);
 
-    await page.keyboard.down("KeyW");
-    await page.waitForTimeout(500);
-    await page.keyboard.up("KeyW");
-    await page.waitForTimeout(SETTLE_MS);
+    // Hold each key until the camera has visibly moved (software GL can be
+    // slow enough that a fixed hold time covers only a frame or two).
+    const holdUntil = async (key, predicate, arg = null) => {
+      await page.keyboard.down(key);
+      await page.waitForFunction(predicate, arg, { timeout: 10_000 }).catch(() => {});
+      await page.keyboard.up(key);
+      await page.waitForTimeout(SETTLE_MS);
+    };
+
+    await holdUntil("KeyW", (z0) => window.__bathy.view().target.z < z0 - 100, zoomed.z);
     v = await view(page);
     expect(v.z, "W moves north").toBeLessThan(zoomed.z - 100);
 
-    await page.keyboard.down("KeyE");
-    await page.waitForTimeout(400);
-    await page.keyboard.up("KeyE");
-    await page.waitForTimeout(SETTLE_MS);
+    await holdUntil("KeyE", () => Math.abs(window.__bathy.view().azimuth) > 0.2);
     expect(Math.abs((await view(page)).az), "E rotates").toBeGreaterThan(0.2);
 
     await page.mouse.dblclick(640, 400);

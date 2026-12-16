@@ -57,19 +57,23 @@ real-phone numbers.
 - [ ] **Instant preview image.** Show a ~100 KB still taken from the starting
       camera pose as soon as the page opens, then crossfade to the live
       render. Reuse the same image as `og:image` for link previews.
-- [ ] **Shape the terrain on the GPU.** Use a fixed vertex grid; the vertex
-      shader displaces it by the height texture, and normals and colors are
-      computed per pixel. Phones can use ~1/4 of the vertices without losing
-      visible detail, because the lighting detail comes from the texture.
-      Fixes phone memory: switching to California currently peaks at
-      ~460 MB of JS heap. See brief Phase 2.
+- [x] **Shape the terrain on the GPU** (`terrain.js`). A flat vertex grid is
+      displaced in the vertex shader by an RGBA half-float texture holding
+      height and slopes per cell. Normals and colors are computed per pixel,
+      with the colormap as a 256×1 lookup texture. Vertical exaggeration,
+      colormap depth range and NODATA are uniforms. Phones use every 2nd
+      cell as a vertex (¼ of the vertices) with no visible loss in shading.
+      California on the phone profile: peak JS heap 999 MB → 5 MB (≈1.3 GB →
+      ≈130 MB including binary buffers), ready in 3.2 s → 0.6 s locally.
+      Screenshots match the CPU version within the 1% tolerance: colors
+      deliberately still reproduce the old maxDepth bug, to be fixed
+      separately.
 - [ ] **Render only when something changes**, and cap the pixel ratio around
       1.5 on touch devices, to save battery and heat. Keep the per-frame
       `syncRendererSize` check.
 - [ ] **Recover from WebGL context loss** when the phone backgrounds the tab:
       handle `webglcontextlost` and `webglcontextrestored`, or show a
       "tap to reload" overlay.
-
 - [x] **Bug: switching datasets mid-load started a second renderer.** The
       renderer, camera and controls are now created once and only the mesh is
       swapped, and stale downloads are cancelled with an `AbortController`.

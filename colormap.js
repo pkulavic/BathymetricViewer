@@ -1,10 +1,6 @@
-import * as THREE from "three";
-
 // 256-entry bathymetry colormap, shallow (last) to deep (first), RGB in 0-1.
-// Module scope on purpose: it used to be declared inside the per-vertex loop,
-// which rebuilt all 256 rows for every underwater vertex (1.7M times for
-// Hawaii) and made geometry construction ~10x slower (11 s -> ~1 s).
-const COLORMAP = [
+// Uploaded once as a 256x1 lookup texture (see terrain.js).
+export const COLORMAP = [
   [ 0.16295295, 0.09521592, 0.42257292],
   [ 0.16481011, 0.09635116, 0.43184597],
   [ 0.16661617, 0.09744967, 0.44120648],
@@ -262,94 +258,3 @@ const COLORMAP = [
   [ 0.98746841, 0.93422029, 0.59506489],
   [ 0.99408058, 0.93672758, 0.60267   ]
 ];
-
-// `heights`: Float32Array of ncols * nrows elevations in meters, row-major,
-// row 0 = north (see load_data.js).
-export function createBufferGeometry(header, heights) {
-    // Creates a 3D terrain geometry with color-coded elevation data for land and underwater features using Three.js BufferGeometry.
-
-    const { ncols, nrows, NODATA_value } = header;
-    const cellsize = 450; // Assuming each cell is 450 meters by 450 meters
-    // const cellsize = 90; // 90 meters for NCEI data
-
-  
-    const positions = [];
-    const indices = [];
-
-    const elevationScale = 8; // Adjust the scaling factor as needed
-  
-    for (let i = 0; i < nrows; i++) {
-      for (let j = 0; j < ncols; j++) {
-        const elevation = heights[i * ncols + j];
-        const x = j * cellsize;
-        const y = elevation * elevationScale;
-        const z = i * cellsize;
-        // const z = (nrows - i - 1) * cellsize;
-  
-        positions.push(x, y, z);
-  
-        if (i < nrows - 1 && j < ncols - 1) {
-          const index = i * ncols + j;
-        indices.push(index, index + 1, index + ncols);
-        indices.push(index + 1, index + ncols + 1, index + ncols);
-        }
-      }
-    }
-  
-    const geometry = new THREE.BufferGeometry();
-    geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-    geometry.setIndex(indices);
-    geometry.computeVertexNormals();
-
-    let maxDepth = 0;
-
-    for (let i = 0; i < nrows; i++) {
-      for (let j = 0; j < ncols; j++) {
-        const elevation = heights[i * ncols + j];
-        if (!isNaN(elevation)) {
-          if (elevation < maxDepth) {
-            maxDepth = Math.abs(elevation);
-          }
-        }
-      }
-    }
-    maxDepth *= elevationScale;
-
-    const colors = [];
-    for (let i = 0; i < positions.length; i += 3) {
-        const elevation = positions[i + 1];
-        const color = new THREE.Color();
-        if (elevation == NODATA_value) {
-            color.setRGB(1, 0, 0) // red if no data
-        }
-        else if (elevation > 0) {
-            color.setRGB(0, 0.5, 0) // green = land
-        }
-
-        else if (elevation < 0) {
-        // Convert elevation to a value between 0 and 255
-        // Invert the normalization to make shallow values bigger and deeper values smaller
-        const invertedNormalizedDepth = 1 - Math.min(Math.abs(elevation) / maxDepth, 1);
-        const colorIndex = Math.floor(invertedNormalizedDepth * 255);
-        
-        // Ensure the index is within bounds
-        const safeIndex = Math.min(Math.max(colorIndex, 0), COLORMAP.length - 1);
-        
-        // Get the color from COLORMAP
-        const [r, g, b] = COLORMAP[safeIndex];
-        
-        // Set the color
-        color.setRGB(r, g, b);
-        }
-        else if (elevation < -6250) { // ?
-          color.setRGB(1, 0, 0); // Set color to red
-      }
-        colors.push(color.r, color.g, color.b);
-    }
-
-
-    geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
-
-    return geometry;
-  }
-

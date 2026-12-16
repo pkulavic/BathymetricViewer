@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { MapControls } from "three/examples/jsm/controls/MapControls.js";
 import { loadGrid } from "./load_data.js";
-import { createBufferGeometry } from "./createBuffer.js";
+import { buildTerrain, createTerrainMaterial } from "./terrain.js";
 import { PLACES } from "./places.js";
 import { initUI } from "./ui.js";
 
@@ -38,11 +38,12 @@ const sun = new THREE.DirectionalLight(0xffffff, 1 * Math.PI * brightness);
 sun.position.set(0, 1, 0);
 scene.add(sun);
 
-const material = new THREE.MeshPhongMaterial({
-  vertexColors: true,
-  side: THREE.DoubleSide,
-  shininess: 1,
-});
+const { material, uniforms: terrainUniforms } = createTerrainMaterial();
+
+// Vertex grid density. Lighting and color are computed per pixel from the
+// height texture, so phones can use every 2nd cell (1/4 of the vertices and
+// GPU memory for the index buffer) and still look nearly the same.
+const VERTEX_STRIDE = window.matchMedia("(pointer: coarse)").matches ? 2 : 1;
 
 // MapControls: one finger / left mouse pans across the seafloor, pinch / wheel
 // zooms, two fingers / right mouse rotate and tilt. We add twist-to-rotate,
@@ -370,6 +371,8 @@ function removeTerrain() {
   if (!terrainMesh) return;
   scene.remove(terrainMesh);
   terrainMesh.geometry.dispose();
+  terrainUniforms.heightMap.value?.dispose();
+  terrainUniforms.heightMap.value = null;
   terrainMesh = null;
   terrainBox = null;
 }
@@ -404,8 +407,13 @@ async function showPlace(place) {
     return;
   }
 
-  const geometry = createBufferGeometry(result.header, result.heights);
-  terrainMesh = new THREE.Mesh(geometry, material);
+  const terrain = buildTerrain(result.header, result.heights, { stride: VERTEX_STRIDE });
+  terrainUniforms.heightMap.value = terrain.texture;
+  terrainUniforms.maxDepth.value = terrain.stats.maxDepth;
+  terrainUniforms.hasNodata.value = terrain.nodata !== null;
+  terrainUniforms.nodataValue.value = terrain.nodata ?? 0;
+  // Bounds come from the data (see setTerrainBounds), not from the flat grid.
+  terrainMesh = new THREE.Mesh(terrain.geometry, material);
   scene.add(terrainMesh);
   terrainBox = new THREE.Box3().setFromObject(terrainMesh);
 
