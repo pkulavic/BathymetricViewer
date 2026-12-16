@@ -99,9 +99,16 @@ real-phone numbers.
       (`colormap.js`).
 - [ ] **Real projection**: cell size is hardcoded at 450 m, so California is
       stretched up to 35% east–west. See brief bug #2.
-- [ ] **Live vertical-exaggeration slider** (1×–20×). On phones, use the
-      one-tool, one-slider pattern in the bottom panel (VE · Sun · Color).
-- [ ] **Sun position and colormap controls**, in the same panel.
+- [x] **Live vertical-exaggeration slider** (1×–20×, log scale, default
+      8×). It's in the panel's always-visible tools row (one tab, one
+      slider), so it works on a phone without opening the panel. A uniform
+      change: no geometry rebuild. Kept across place switches.
+- [ ] **Sun direction**, as a second tab beside Relief. The light currently
+      shines straight down, so at low exaggeration the relief barely shows
+      (at 1× the map looks flat). An angled sun, e.g. from the northwest at
+      45° as on shaded-relief maps, would bring out relief at every
+      exaggeration.
+- [ ] **Colormap choice**, as another tab.
 - [ ] **Shareable URL for every view** (place, camera, VE, sun) and a
       "save image" button.
 

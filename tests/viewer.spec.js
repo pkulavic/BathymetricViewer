@@ -181,6 +181,46 @@ test.describe("phone, portrait", () => {
 });
 
 // Tap timing needs a page that renders reasonably fast in software GL.
+test.describe("relief slider", () => {
+  test.use({ ...IPHONE, deviceScaleFactor: 1 });
+
+  test("changes vertical exaggeration live and keeps it across places", async ({ page }) => {
+    await open(page, "#hawaii", { skipHint: true });
+    const range = page.locator("#tool-range");
+    const value = page.locator("#tool-value");
+    const ve = () => page.evaluate(() => window.__bathy.get("exaggeration"));
+
+    // Visible without opening the panel, and big enough to use with a thumb.
+    await expect(range).toBeVisible();
+    expect((await range.boundingBox()).height).toBeGreaterThanOrEqual(44);
+    await expect(value).toHaveText("8.0×");
+    await expect(page.locator("#tool-relief")).toHaveAttribute("aria-selected", "true");
+
+    const before = await page.screenshot();
+    const frames = await page.evaluate(() => window.__bathy.framesRendered());
+    await range.fill("1000");
+    await expect(value).toHaveText("20×");
+    expect(await ve()).toBeCloseTo(20, 5);
+    await expect.poll(() => page.evaluate(() => window.__bathy.framesRendered())).toBeGreaterThan(frames);
+    expect((await page.screenshot()).equals(before), "the map redraws taller").toBe(false);
+
+    await range.fill("0");
+    await expect(value).toHaveText("1.0×");
+    expect(await ve()).toBeCloseTo(1, 5);
+
+    await range.fill("500"); // log scale midpoint: sqrt(20)
+    expect(await ve()).toBeCloseTo(Math.sqrt(20), 2);
+
+    await page.locator("#dataset-selector").selectOption("pioneer");
+    await waitReady(page);
+    expect(await ve(), "kept across places").toBeCloseTo(Math.sqrt(20), 2);
+    await expect(value).toHaveText("4.5×");
+
+    const b = await chromeBoxes(page);
+    expect(overlaps(b["map-buttons"], b.panel), "taller panel still clears the map buttons").toBe(false);
+  });
+});
+
 test.describe("data loading", () => {
   test.use(IPHONE);
 

@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { MapControls } from "three/examples/jsm/controls/MapControls.js";
 import { loadGrid } from "./load_data.js";
-import { buildTerrain, createTerrainMaterial } from "./terrain.js";
+import { buildTerrain, createTerrainMaterial, setTerrainBounds, DEFAULT_EXAGGERATION } from "./terrain.js";
 import { PLACES } from "./places.js";
 import { initUI } from "./ui.js";
 
@@ -102,6 +102,7 @@ function syncRendererSize() {
 
 let terrainMesh = null;
 let terrainBox = null;
+let terrainStats = null;
 
 function currentView() {
   return {
@@ -415,18 +416,18 @@ async function showPlace(place) {
     return;
   }
 
-  const terrain = buildTerrain(result.header, result.heights, { stride: VERTEX_STRIDE });
+  const terrain = buildTerrain(result.header, result.heights, {
+    stride: VERTEX_STRIDE,
+    exaggeration: terrainUniforms.exaggeration.value,
+  });
   terrainUniforms.heightMap.value = terrain.texture;
   terrainUniforms.maxDepth.value = terrain.stats.maxDepth;
-  // Bounds come from the data (see setTerrainBounds), not from the flat grid.
+  terrainStats = terrain.stats;
   terrainMesh = new THREE.Mesh(terrain.geometry, material);
   scene.add(terrainMesh);
-  terrainBox = new THREE.Box3().setFromObject(terrainMesh);
+  updateTerrainExtent();
 
   const radius = terrainBox.getBoundingSphere(new THREE.Sphere()).radius;
-  camera.near = radius * 0.002;
-  camera.far = radius * 8;
-  camera.updateProjectionMatrix();
   controls.minDistance = radius * 0.02;
   controls.maxDistance = radius * 3;
   // Keep panning within the grid.
@@ -436,6 +437,25 @@ async function showPlace(place) {
   syncRendererSize(); // homeView needs the real aspect ratio
   applyView(homeView());
   pendingReady = true;
+  requestRender();
+}
+
+// The vertex shader raises the terrain by the exaggeration, so its bounds
+// (used for framing, culling and the camera's clipping range) follow it.
+function updateTerrainExtent() {
+  setTerrainBounds(terrainMesh.geometry, terrainStats, terrainUniforms.exaggeration.value);
+  terrainBox = terrainMesh.geometry.boundingBox.clone();
+  const radius = terrainBox.getBoundingSphere(new THREE.Sphere()).radius;
+  camera.near = radius * 0.002;
+  camera.far = radius * 8;
+  camera.updateProjectionMatrix();
+}
+
+// Vertical exaggeration: a shader uniform, so changing it is free — no
+// geometry rebuild. Kept across place switches.
+function setExaggeration(value) {
+  terrainUniforms.exaggeration.value = value;
+  if (terrainMesh) updateTerrainExtent();
   requestRender();
 }
 
@@ -451,6 +471,7 @@ const ui = initUI({
   },
   onHome: goHome,
   onNorthUp: northUp,
+  exaggeration: { initial: DEFAULT_EXAGGERATION, onChange: setExaggeration },
 });
 
 window.addEventListener("hashchange", () => showPlace(placeFromHash()));
@@ -520,6 +541,7 @@ canvas.addEventListener("webglcontextrestored", () => {
 window.__bathy = {
   view: currentView,
   framesRendered: () => framesRendered,
+  get: (name) => terrainUniforms[name].value,
   set(name, value) {
     terrainUniforms[name].value = value;
     requestRender();

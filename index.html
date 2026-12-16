@@ -49,6 +49,13 @@
             </span>
             <span class="chevron" aria-hidden="true"></span>
         </button>
+        <!-- Always visible, even with the panel collapsed: one tool at a time,
+             one slider. -->
+        <div id="tools">
+            <div id="tool-tabs" role="tablist" aria-label="Adjust the map"></div>
+            <input id="tool-range" type="range" min="0" max="1000" step="1">
+            <output id="tool-value" for="tool-range"></output>
+        </div>
         <div id="panel-body">
             <p id="place-blurb"></p>
 

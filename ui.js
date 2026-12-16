@@ -8,7 +8,7 @@ const isTouchFirst = () => window.matchMedia("(pointer: coarse)").matches;
 const isLargeScreen = () =>
   window.matchMedia("(min-width: 768px) and (min-height: 521px)").matches;
 
-export function initUI({ onPlaceSelected, onHome, onNorthUp }) {
+export function initUI({ onPlaceSelected, onHome, onNorthUp, exaggeration }) {
   const body = document.body;
   const selector = $("dataset-selector");
   const panel = $("panel");
@@ -59,6 +59,63 @@ export function initUI({ onPlaceSelected, onHome, onNorthUp }) {
     }
     setExpanded(!panel.classList.contains("expanded"));
   });
+
+  // ---- tools: one slider, one tool at a time ----
+  // Each tool maps its value to the slider's 0..1000 and back. More tools
+  // (sun, colormap) slot in as extra tabs.
+  const SLIDER_MAX = 1000;
+  const tools = [
+    {
+      id: "relief",
+      label: "Relief",
+      title: "Vertical exaggeration",
+      // Log scale, 1x..20x: most of the interesting range is at the low end.
+      min: 1,
+      max: 20,
+      toSlider(v) {
+        return Math.round((Math.log(v / this.min) / Math.log(this.max / this.min)) * SLIDER_MAX);
+      },
+      fromSlider(p) {
+        return this.min * Math.pow(this.max / this.min, p / SLIDER_MAX);
+      },
+      format: (v) => `${v < 9.95 ? v.toFixed(1) : Math.round(v)}×`,
+      value: exaggeration.initial,
+      onChange: exaggeration.onChange,
+    },
+  ];
+
+  const tabs = $("tool-tabs");
+  const range = $("tool-range");
+  const output = $("tool-value");
+  let activeTool = tools[0];
+
+  for (const tool of tools) {
+    const tab = document.createElement("button");
+    tab.type = "button";
+    tab.setAttribute("role", "tab");
+    tab.id = `tool-${tool.id}`;
+    tab.textContent = tool.label;
+    tab.title = tool.title;
+    tab.addEventListener("click", () => selectTool(tool));
+    tool.tab = tab;
+    tabs.appendChild(tab);
+  }
+
+  function selectTool(tool) {
+    activeTool = tool;
+    for (const t of tools) t.tab.setAttribute("aria-selected", String(t === tool));
+    range.setAttribute("aria-label", tool.title);
+    range.value = tool.toSlider(tool.value);
+    output.textContent = tool.format(tool.value);
+  }
+
+  range.addEventListener("input", () => {
+    const tool = activeTool;
+    tool.value = tool.fromSlider(Number(range.value));
+    output.textContent = tool.format(tool.value);
+    tool.onChange(tool.value);
+  });
+  selectTool(tools[0]);
 
   // ---- map buttons ----
   $("home-btn").addEventListener("click", onHome);
