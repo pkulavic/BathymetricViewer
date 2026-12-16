@@ -20,7 +20,13 @@ const IPHONE = device("iPhone 13");
 const IPHONE_LANDSCAPE = device("iPhone 13 landscape");
 const DESKTOP = { viewport: { width: 1280, height: 800 } };
 
-const SETTLE_MS = 900; // control damping + camera flights
+const SETTLE_MS = 900; // control damping after a gesture
+
+// Camera flights (home, north-up) are timed in real milliseconds, but under
+// software GL a frame can take ~0.5 s, so poll for the end state rather than
+// sleeping a fixed time.
+const FLIGHT = { timeout: 10_000 };
+const homeError = async (page, home) => Math.abs((await view(page)).d - home.d) / home.d;
 
 async function open(page, hash = "", { skipHint = false } = {}) {
   if (skipHint) {
@@ -144,13 +150,10 @@ test.describe("phone, portrait", () => {
     expect(Math.abs(v.polar - before.polar), "two-finger vertical drag tilts").toBeGreaterThan(0.1);
 
     await page.locator("#compass-btn").tap();
-    await page.waitForTimeout(SETTLE_MS);
-    expect(Math.abs((await view(page)).az), "compass → north-up").toBeLessThan(0.01);
+    await expect.poll(async () => Math.abs((await view(page)).az), { message: "compass → north-up", ...FLIGHT }).toBeLessThan(0.01);
 
     await page.locator("#home-btn").tap();
-    await page.waitForTimeout(SETTLE_MS);
-    v = await view(page);
-    expect(Math.abs(v.d - home.d) / home.d, "reset button → home").toBeLessThan(0.01);
+    await expect.poll(() => homeError(page, home), { message: "reset button → home", ...FLIGHT }).toBeLessThan(0.01);
   });
 
   test("switching places mid-load leaves one renderer", async ({ page }) => {
@@ -216,9 +219,7 @@ test.describe("phone taps", () => {
     expect((await view(page)).d).toBeLessThan(home.d * 0.8);
 
     await touch.taps(2, 195, 300);
-    await page.waitForTimeout(SETTLE_MS);
-    const v = await view(page);
-    expect(Math.abs(v.d - home.d) / home.d, "double-tap → home").toBeLessThan(0.01);
+    await expect.poll(() => homeError(page, home), { message: "double-tap → home", ...FLIGHT }).toBeLessThan(0.01);
     expect(await immersive(page), "double-tap doesn't hide controls").toBe(false);
 
     await page.waitForTimeout(400);
@@ -283,9 +284,7 @@ test.describe("desktop", () => {
     expect(Math.abs((await view(page)).az), "E rotates").toBeGreaterThan(0.2);
 
     await page.mouse.dblclick(640, 400);
-    await page.waitForTimeout(SETTLE_MS);
-    v = await view(page);
-    expect(Math.abs(v.d - home.d) / home.d, "double-click → home").toBeLessThan(0.01);
+    await expect.poll(() => homeError(page, home), { message: "double-click → home", ...FLIGHT }).toBeLessThan(0.01);
   });
 });
 
