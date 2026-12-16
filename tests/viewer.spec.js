@@ -219,6 +219,30 @@ test.describe("relief slider", () => {
     const b = await chromeBoxes(page);
     expect(overlaps(b["map-buttons"], b.panel), "taller panel still clears the map buttons").toBe(false);
   });
+
+  test("sun tab turns the light around; each tab keeps its own value", async ({ page }) => {
+    await open(page, "#hawaii", { skipHint: true });
+    const range = page.locator("#tool-range");
+    const value = page.locator("#tool-value");
+    const sun = () => page.evaluate(() => window.__bathy.sun().azimuth);
+
+    await page.locator("#tool-sun").tap();
+    await expect(page.locator("#tool-sun")).toHaveAttribute("aria-selected", "true");
+    await expect(page.locator("#tool-relief")).toHaveAttribute("aria-selected", "false");
+    await expect(value).toHaveText("NW");
+    expect(await sun()).toBe(315);
+
+    const before = await page.screenshot();
+    await range.fill("500");
+    await expect(value).toHaveText("S");
+    expect(await sun()).toBeCloseTo(180, 5);
+    await expect.poll(async () => (await page.screenshot()).equals(before), { message: "relit" }).toBe(false);
+
+    await page.locator("#tool-relief").tap();
+    await expect(value).toHaveText("8.0×");
+    await page.locator("#tool-sun").tap();
+    await expect(value).toHaveText("S");
+  });
 });
 
 test.describe("data loading", () => {

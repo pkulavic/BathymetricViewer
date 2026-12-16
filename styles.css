@@ -452,7 +452,7 @@ body[data-state="error"] #reload-btn {
         bottom: auto;
         left: calc(var(--safe-left) + 8px);
         right: auto;
-        width: 300px;
+        width: 340px;
         max-height: calc(100% - var(--safe-top) - 64px - var(--safe-bottom) - 8px);
         border-radius: 16px;
         border-bottom: 1px solid var(--glass-border);

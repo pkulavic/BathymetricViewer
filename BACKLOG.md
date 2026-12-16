@@ -103,11 +103,14 @@ real-phone numbers.
       8×). It's in the panel's always-visible tools row (one tab, one
       slider), so it works on a phone without opening the panel. A uniform
       change: no geometry rebuild. Kept across place switches.
-- [ ] **Sun direction**, as a second tab beside Relief. The light currently
-      shines straight down, so at low exaggeration the relief barely shows
-      (at 1× the map looks flat). An angled sun, e.g. from the northwest at
-      45° as on shaded-relief maps, would bring out relief at every
-      exaggeration.
+- [x] **Sun direction**: a Sun tab beside Relief. The slider sets the
+      compass bearing the light comes from (shown as N, NNE, …). Default
+      northwest at 45° elevation, the shaded-relief convention, replacing the
+      old straight-down light; ambient and direct levels are raised slightly
+      to keep brightness similar. Hillshading now shows ridges, canyons and
+      volcano flanks at every exaggeration. The sun is fixed to the ground,
+      not the camera. Console: `__bathy.setSun({ azimuth, elevation,
+      ambient, direct })`.
 - [ ] **Colormap choice**, as another tab.
 - [ ] **Shareable URL for every view** (place, camera, VE, sun) and a
       "save image" button.

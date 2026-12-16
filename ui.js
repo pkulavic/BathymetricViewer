@@ -4,11 +4,14 @@ import { PLACES, ATTRIBUTION_SHORT } from "./places.js";
 
 const $ = (id) => document.getElementById(id);
 
+const COMPASS_POINTS = ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW"];
+const compassPoint = (degrees) => COMPASS_POINTS[Math.round((((degrees % 360) + 360) % 360) / 22.5) % 16];
+
 const isTouchFirst = () => window.matchMedia("(pointer: coarse)").matches;
 const isLargeScreen = () =>
   window.matchMedia("(min-width: 768px) and (min-height: 521px)").matches;
 
-export function initUI({ onPlaceSelected, onHome, onNorthUp, exaggeration }) {
+export function initUI({ onPlaceSelected, onHome, onNorthUp, exaggeration, sun }) {
   const body = document.body;
   const selector = $("dataset-selector");
   const panel = $("panel");
@@ -81,6 +84,16 @@ export function initUI({ onPlaceSelected, onHome, onNorthUp, exaggeration }) {
       format: (v) => `${v < 9.95 ? v.toFixed(1) : Math.round(v)}×`,
       value: exaggeration.initial,
       onChange: exaggeration.onChange,
+    },
+    {
+      id: "sun",
+      label: "Sun",
+      title: "Sun direction (where the light comes from)",
+      toSlider: (v) => Math.round((v / 360) * SLIDER_MAX),
+      fromSlider: (p) => (p / SLIDER_MAX) * 360,
+      format: compassPoint,
+      value: sun.initial,
+      onChange: sun.onChange,
     },
   ];
 

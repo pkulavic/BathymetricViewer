@@ -30,13 +30,32 @@ document.body.prepend(renderer.domElement);
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(45, 1, 1, 1e7);
 
-// Math.PI factor: r155+ dropped the legacy pi scale from light math, so the
-// original intensities would otherwise render ~3.14x dimmer.
+// Lighting: ambient plus one sun. Math.PI factor: r155+ dropped the legacy pi
+// scale from light math, so the original intensities would otherwise render
+// ~3.14x dimmer.
 const brightness = 0.75;
-scene.add(new THREE.AmbientLight(0xffffff, 0.5 * Math.PI * brightness));
+const ambient = new THREE.AmbientLight(0xffffff, 0.5 * Math.PI * brightness);
+scene.add(ambient);
 const sun = new THREE.DirectionalLight(0xffffff, 1 * Math.PI * brightness);
-sun.position.set(0, 1, 0);
 scene.add(sun);
+
+// The sun is fixed to the ground, not the camera: azimuth is a compass bearing
+// (0 = from the north, 90 = from the east), elevation is degrees above the
+// horizon. North is -z and east is +x in world space.
+// Default: from the northwest, 45° up, the usual convention for shaded relief.
+// The angled sun lights flat ground less than an overhead one did, so the
+// levels are raised a little to keep overall brightness similar. Chosen by
+// comparing variants on Hawaii and California.
+const sunState = { azimuth: 315, elevation: 45, ambient: 0.55, direct: 1.25 };
+function setSun(changes) {
+  Object.assign(sunState, changes);
+  const az = degToRad(sunState.azimuth);
+  const el = degToRad(sunState.elevation);
+  sun.position.set(Math.cos(el) * Math.sin(az), Math.sin(el), -Math.cos(el) * Math.cos(az));
+  ambient.intensity = sunState.ambient * Math.PI * brightness;
+  sun.intensity = sunState.direct * Math.PI * brightness;
+  requestRender();
+}
 
 const { material, uniforms: terrainUniforms } = createTerrainMaterial();
 
@@ -472,6 +491,7 @@ const ui = initUI({
   onHome: goHome,
   onNorthUp: northUp,
   exaggeration: { initial: DEFAULT_EXAGGERATION, onChange: setExaggeration },
+  sun: { initial: sunState.azimuth, onChange: (azimuth) => setSun({ azimuth }) },
 });
 
 window.addEventListener("hashchange", () => showPlace(placeFromHash()));
@@ -542,11 +562,14 @@ window.__bathy = {
   view: currentView,
   framesRendered: () => framesRendered,
   get: (name) => terrainUniforms[name].value,
+  sun: () => ({ ...sunState }),
+  setSun,
   set(name, value) {
     terrainUniforms[name].value = value;
     requestRender();
   },
 };
 
+setSun({});
 showPlace(placeFromHash());
 animate();
