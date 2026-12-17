@@ -125,6 +125,21 @@ real-phone numbers.
 - [ ] **Shareable URL for every view** (place, camera, VE, sun) and a
       "save image" button.
 
+## More places (see `docs/datasets.md`)
+
+- [ ] Converter: read GeoTIFF and NetCDF as well as ESRI ASCII (rasterio
+      reads all three), and handle a bounding box that crosses 180°.
+- [ ] Data access: allow `gmrt.org` in the environment's network settings, so
+      areas can be fetched by URL (CC BY 4.0, best available resolution).
+- [ ] **Wallace Line** (Bali / Lombok / Sunda Shelf), with a **sea-level
+      tool**: lower the water 120 m and Sundaland appears.
+- [ ] **Tonga Trench and Horizon Deep** (+ Hunga volcano close-up later).
+- [ ] **Mariana Trench and Challenger Deep**, with a to-scale Everest.
+- [ ] Banda Arc / Weber Deep; Kawio Barat; a Great Barrier Reef close-up;
+      a Gulf of Mexico (BOEM 12 m) close-up.
+- [ ] Upgrade existing places from GEBCO 2023 to GEBCO 2026, and fetch the
+      TID (data-confidence) grids alongside.
+
 ## Later / parked
 
 - [ ] Installable home-screen app (manifest, icons, offline caching of
