@@ -1,5 +1,6 @@
 // Grid loading. Every loader returns { header, heights }:
-//   header  — ESRI-style: ncols, nrows, NODATA_value (+ georeference if known)
+//   header  — ncols, nrows, NODATA_value, and cellSizeX / cellSizeZ: the true
+//             east-west and north-south size of a cell in meters
 //   heights — Float32Array of ncols * nrows elevations in meters, row-major,
 //             row 0 = north
 //
@@ -21,6 +22,26 @@ export async function loadGrid(basePath, { signal } = {}) {
 }
 
 const OFFSET = 32768;
+
+// For grids with no usable georeference: the cell size the viewer always
+// assumed before grids were projected.
+const ASSUMED_CELL_M = 450;
+
+// The .asc files are the unprojected sources (WGS 84 degrees). As a fallback
+// they're drawn with each cell's true size at the grid's centre latitude: not
+// a real projection, but within a few percent over these regions instead of
+// up to 32% off.
+function cellSizeFromDegrees(header) {
+  const { cellsize, yllcorner, nrows } = header;
+  if (!(cellsize > 0 && cellsize < 1 && Number.isFinite(yllcorner))) {
+    return { cellSizeX: ASSUMED_CELL_M, cellSizeZ: ASSUMED_CELL_M };
+  }
+  const lat = ((yllcorner + (nrows * cellsize) / 2) * Math.PI) / 180;
+  // Meters per degree on the WGS 84 ellipsoid (standard series expansions).
+  const mPerDegLat = 111132.92 - 559.82 * Math.cos(2 * lat) + 1.175 * Math.cos(4 * lat);
+  const mPerDegLon = 111412.84 * Math.cos(lat) - 93.5 * Math.cos(3 * lat);
+  return { cellSizeX: cellsize * mPerDegLon, cellSizeZ: cellsize * mPerDegLat };
+}
 
 async function loadHeightmapWebP(basePath, { signal }) {
   const [meta, blob] = await Promise.all([
@@ -63,10 +84,11 @@ async function loadHeightmapWebP(basePath, { signal }) {
     header: {
       ncols: meta.ncols,
       nrows: meta.nrows,
-      xllcorner: meta.xllcorner,
-      yllcorner: meta.yllcorner,
-      cellsize: meta.cellsize,
       NODATA_value: meta.NODATA_value,
+      // Projected grids have square cells of known size. Ungeoreferenced ones
+      // (Pioneer) get the assumed default.
+      cellSizeX: meta.cellSizeM ?? ASSUMED_CELL_M,
+      cellSizeZ: meta.cellSizeM ?? ASSUMED_CELL_M,
     },
     heights,
   };
@@ -113,5 +135,6 @@ export async function loadESRIASCII(url, { signal } = {}) {
     console.warn(`${url}: header declares ${header.nrows} rows, parsed ${row}`);
   }
 
+  Object.assign(header, cellSizeFromDegrees(header));
   return { header, heights };
 }

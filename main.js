@@ -562,6 +562,10 @@ window.__bathy = {
   view: currentView,
   framesRendered: () => framesRendered,
   get: (name) => terrainUniforms[name].value,
+  extent: () => {
+    const size = terrainBox.getSize(new THREE.Vector3());
+    return { x: size.x, z: size.z };
+  },
   sun: () => ({ ...sunState }),
   setSun,
   set(name, value) {

@@ -14,10 +14,8 @@
 import * as THREE from "three";
 import { COLORMAP, LAND_MAX_M, LAND_STOPS } from "./colormap.js";
 
-// Horizontal spacing in world units (meters) per grid cell. Still the old
-// hardcoded value: the grids are in degrees, so this stretches east-west.
-// See "Real projection" in BACKLOG.md.
-export const CELL_SIZE = 450;
+// World units are meters in all three axes, so 1x exaggeration is true scale.
+// Horizontal cell size comes from each grid's header (see load_data.js).
 export const DEFAULT_EXAGGERATION = 8;
 
 const toHalf = THREE.DataUtils.toHalfFloat;
@@ -148,13 +146,14 @@ function landColor(elevation) {
 // `heights`: Float32Array of ncols * nrows elevations in meters, row-major,
 // row 0 = north (see load_data.js). `stride`: use every Nth cell as a vertex.
 export function buildTerrain(header, heights, { stride = 1, exaggeration = DEFAULT_EXAGGERATION } = {}) {
-  const { ncols: w, nrows: h, NODATA_value } = header;
+  const { ncols: w, nrows: h, NODATA_value, cellSizeX, cellSizeZ } = header;
+  const cell = { x: cellSizeX, z: cellSizeZ };
   const valid = validMask(heights, Number.isFinite(NODATA_value) ? NODATA_value : null);
   const stats = gridStats(heights, valid);
   const filled = valid ? fillNodata(heights, valid, w, h) : heights;
   return {
-    texture: createHeightTexture(w, h, filled, valid),
-    geometry: createGridGeometry(w, h, stride, stats, exaggeration),
+    texture: createHeightTexture(w, h, filled, valid, cell),
+    geometry: createGridGeometry(w, h, stride, stats, exaggeration, cell),
     stats,
   };
 }
@@ -210,19 +209,19 @@ function fillNodata(heights, valid, w, h) {
   return out;
 }
 
-function createHeightTexture(w, h, heights, valid) {
+function createHeightTexture(w, h, heights, valid, cell) {
   const data = new Uint16Array(w * h * 4);
   const one = toHalf(1);
   const zero = toHalf(0);
   for (let i = 0; i < h; i++) {
     const up = i > 0 ? -w : 0;
     const down = i < h - 1 ? w : 0;
-    const dz = ((up ? 1 : 0) + (down ? 1 : 0)) * CELL_SIZE;
+    const dz = ((up ? 1 : 0) + (down ? 1 : 0)) * cell.z;
     for (let j = 0; j < w; j++) {
       const k = i * w + j;
       const left = j > 0 ? -1 : 0;
       const right = j < w - 1 ? 1 : 0;
-      const dx = (right - left) * CELL_SIZE;
+      const dx = (right - left) * cell.x;
       // Central differences (one-sided at the edges).
       const gx = (heights[k + right] - heights[k + left]) / dx;
       const gz = (heights[k + down] - heights[k + up]) / dz;
@@ -243,7 +242,7 @@ function createHeightTexture(w, h, heights, valid) {
   return texture;
 }
 
-function createGridGeometry(w, h, stride, stats, exaggeration) {
+function createGridGeometry(w, h, stride, stats, exaggeration, cell) {
   const cols = Math.floor((w - 1) / stride) + 1;
   const rows = Math.floor((h - 1) / stride) + 1;
   const positions = new Float32Array(cols * rows * 3);
@@ -251,8 +250,8 @@ function createGridGeometry(w, h, stride, stats, exaggeration) {
   for (let i = 0; i < rows; i++) {
     for (let j = 0; j < cols; j++) {
       const v = i * cols + j;
-      positions[v * 3] = j * stride * CELL_SIZE;
-      positions[v * 3 + 2] = i * stride * CELL_SIZE;
+      positions[v * 3] = j * stride * cell.x;
+      positions[v * 3 + 2] = i * stride * cell.z;
       // Texel centers, so each vertex reads exactly its own cell.
       uvs[v * 2] = (j * stride + 0.5) / w;
       uvs[v * 2 + 1] = (i * stride + 0.5) / h;

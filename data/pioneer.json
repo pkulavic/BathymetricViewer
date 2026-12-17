@@ -2,9 +2,9 @@
   "source": "pioneer.asc",
   "ncols": 632,
   "nrows": 732,
-  "xllcorner": null,
-  "yllcorner": null,
-  "cellsize": null,
+  "projection": null,
+  "cellSizeM": null,
+  "note": "No georeference in the source; drawn with an assumed cell size.",
   "NODATA_value": 0.0,
   "encoding": "elevation_m = (R << 8 | G) - 32768; row 0 is north",
   "checksum": 14001079141

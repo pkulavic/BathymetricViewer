@@ -97,8 +97,18 @@ real-phone numbers.
 - [x] **Land color ramp**: lowland green → olive → brown → pale rock, over a
       fixed 0–4500 m so a height is the same color everywhere
       (`colormap.js`).
-- [ ] **Real projection**: cell size is hardcoded at 450 m, so California is
-      stretched up to 35% east–west. See brief bug #2.
+- [x] **Real projection.** `python_scripts/asc_to_webp.py` reprojects each
+      georeferenced grid with GDAL (rasterio) to a Transverse Mercator grid
+      centred on the region, with square cells in meters (Hawaii 448 m,
+      California 415 m). Conformal, so one cell size holds in x and z and
+      slopes keep their direction; scale error < 0.3% at these sizes. The
+      JSON records the projection, cell size and origin. World units are now
+      meters on all axes, so 1× is true scale. California was stretched
+      east-west by 13–32% and now isn't. Verified by overlaying the Natural
+      Earth coastline (independent data) on the projected land: they line
+      up. The `.asc` fallback is drawn with the true cell size at the grid's
+      centre latitude (within a few percent). Pioneer has no georeference and
+      keeps the assumed 450 m.
 - [x] **Live vertical-exaggeration slider** (1×–20×, log scale, default
       8×). It's in the panel's always-visible tools row (one tab, one
       slider), so it works on a phone without opening the panel. A uniform

@@ -260,6 +260,28 @@ test.describe("data loading", () => {
     expect(warnings.filter((w) => w.includes("falling back"))).toEqual([]);
   });
 
+  // Grids are projected to square-meter cells (python_scripts/asc_to_webp.py).
+  // Before that, every cell was drawn 450 m square, which stretched California
+  // east-west: its width/height came out 0.735.
+  test("draws grids at true scale", async ({ page }) => {
+    await open(page, "#california", { skipHint: true });
+    const meta = await (await page.request.get("data/california.json")).json();
+    const extent = await page.evaluate(() => window.__bathy.extent());
+    expect(meta.cellSizeM).toBe(415);
+    // Phones use every 2nd cell as a vertex, so allow for a dropped last column.
+    expect(Math.abs(extent.x - (meta.ncols - 1) * meta.cellSizeM)).toBeLessThanOrEqual(2 * meta.cellSizeM);
+    expect(Math.abs(extent.z - (meta.nrows - 1) * meta.cellSizeM)).toBeLessThanOrEqual(2 * meta.cellSizeM);
+    expect(extent.x / extent.z, "no longer stretched east-west").toBeLessThan(0.66);
+  });
+
+  test("the text-grid fallback is drawn near true scale too", async ({ page }) => {
+    await page.route("**/data/california.webp", (route) => route.fulfill({ status: 404, body: "" }));
+    await open(page, "#california", { skipHint: true });
+    const extent = await page.evaluate(() => window.__bathy.extent());
+    // 2024 x 2753 cells of 0.0041667°, sized at 36.6°N: 372.7 m x 462.4 m.
+    expect(extent.x / extent.z).toBeCloseTo((2023 * 372.7) / (2752 * 462.4), 2);
+  });
+
   test("falls back to the text grid if the heightmap is unusable", async ({ page }) => {
     await page.route("**/data/hawaii.webp", (route) => route.fulfill({ status: 404, body: "" }));
     const requested = [];
