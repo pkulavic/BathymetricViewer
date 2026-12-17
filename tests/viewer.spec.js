@@ -246,6 +246,35 @@ test.describe("relief slider", () => {
   });
 });
 
+test.describe("sea level tool", () => {
+  test.use({ ...IPHONE, deviceScaleFactor: 1 });
+
+  test("lowers the sea 120 m on the Wallace Line and back", async ({ page }) => {
+    await open(page, "#wallace", { skipHint: true });
+    const seaLevel = () => page.evaluate(() => window.__bathy.get("seaLevel"));
+    const value = page.locator("#tool-value");
+
+    await page.locator("#tool-sea").tap();
+    await expect(value).toHaveText("today");
+    expect(await seaLevel()).toBe(0);
+
+    const before = await page.screenshot();
+    // Slider runs -150 m .. +80 m over 0..1000.
+    await page.locator("#tool-range").fill(String(Math.round(((-120 + 150) / 230) * 1000)));
+    await expect(value).toHaveText("−120 m");
+    expect(await seaLevel()).toBe(-120);
+    await expect.poll(async () => (await page.screenshot()).equals(before), { message: "Sundaland appears" }).toBe(false);
+
+    await page.locator("#tool-range").fill("1000");
+    await expect(value).toHaveText("+80 m");
+
+    // Kept when switching places, like the other tools.
+    await page.locator("#dataset-selector").selectOption("hawaii");
+    await waitReady(page);
+    expect(await seaLevel()).toBe(80);
+  });
+});
+
 test.describe("data loading", () => {
   test.use(IPHONE);
 

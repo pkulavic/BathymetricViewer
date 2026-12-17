@@ -478,6 +478,14 @@ function setExaggeration(value) {
   requestRender();
 }
 
+// Sea level relative to today (m), for the Sea tool. The shoreline is drawn
+// only when it differs from today's, where it marks something new.
+function setSeaLevel(value) {
+  terrainUniforms.seaLevel.value = value;
+  terrainUniforms.coastline.value = Math.abs(value) >= 0.5 ? 0.55 : 0;
+  requestRender();
+}
+
 function placeFromHash() {
   const id = decodeURIComponent(location.hash.slice(1));
   return PLACES.find((p) => p.id === id) || PLACES.find((p) => p.id === DEFAULT_PLACE_ID);
@@ -492,6 +500,7 @@ const ui = initUI({
   onNorthUp: northUp,
   exaggeration: { initial: DEFAULT_EXAGGERATION, onChange: setExaggeration },
   sun: { initial: sunState.azimuth, onChange: (azimuth) => setSun({ azimuth }) },
+  sea: { initial: 0, onChange: setSeaLevel },
 });
 
 window.addEventListener("hashchange", () => showPlace(placeFromHash()));

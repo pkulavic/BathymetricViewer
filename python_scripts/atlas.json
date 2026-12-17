@@ -6,17 +6,205 @@
     "Hawaii, California and Pioneer are built from local .asc files by asc_to_webp.py instead."
   ],
   "credits": {
-    "gmrt": "Ryan, W.B.F. et al. (2009), Global Multi-Resolution Topography synthesis, Geochem. Geophys. Geosyst., 10, Q03014, doi:10.1029/2008GC002332. GMRT, CC BY 4.0."
+    "gmrt": "Ryan, W.B.F. et al. (2009), Global Multi-Resolution Topography synthesis, Geochem. Geophys. Geosyst., 10, Q03014, doi:10.1029/2008GC002332. GMRT, CC BY 4.0.",
+    "hunga": "Rib\u00f3, M. & Cronin, S.J. (2023), Hunga Volcano seafloor bathymetry, Auckland University of Technology, doi:10.24135/10292/21724. CC BY 4.0.",
+    "boem": "Bureau of Ocean Energy Management (2016), Northern Gulf of Mexico Deepwater Bathymetry Grid from 3D Seismic. Public domain."
   },
   "places": [
-    { "id": "wallace",   "bbox": [110.0, -10.0, 120.0, -1.0],  "source": { "type": "gmrt" }, "credit": "gmrt" },
-    { "id": "tonga",     "bbox": [-178.0, -27.0, -172.0, -15.0], "source": { "type": "gmrt" }, "credit": "gmrt" },
-    { "id": "mariana",   "bbox": [140.0, 9.0, 147.0, 16.0],    "source": { "type": "gmrt" }, "credit": "gmrt" },
-    { "id": "banda",     "bbox": [124.0, -9.0, 134.0, -2.6],   "source": { "type": "gmrt" }, "credit": "gmrt", "landMaxM": 3100 },
-    { "id": "kawio",     "bbox": [123.5, 1.0, 127.5, 5.5],     "source": { "type": "gmrt" }, "credit": "gmrt" },
-    { "id": "zealandia", "bbox": [165.0, -48.0, 179.5, -34.0], "source": { "type": "gmrt" }, "credit": "gmrt" },
-    { "id": "gibraltar", "bbox": [-9.5, 34.5, -2.0, 37.5],     "source": { "type": "gmrt" }, "credit": "gmrt" },
-    { "id": "pioneer",   "bbox": [-123.85, 37.0, -123.0, 37.7], "source": { "type": "gmrt", "minResolutionM": 25 }, "maxCells": 4000000, "credit": "gmrt" },
-    { "id": "monterey",  "bbox": [-122.6, 36.3, -121.75, 37.0], "source": { "type": "gmrt", "minResolutionM": 25 }, "maxCells": 4000000, "credit": "gmrt" }
+    {
+      "id": "wallace",
+      "bbox": [
+        110.0,
+        -10.0,
+        120.0,
+        -1.0
+      ],
+      "source": {
+        "type": "gmrt"
+      },
+      "credit": "gmrt"
+    },
+    {
+      "id": "tonga",
+      "bbox": [
+        -178.0,
+        -27.0,
+        -172.0,
+        -15.0
+      ],
+      "source": {
+        "type": "gmrt"
+      },
+      "credit": "gmrt"
+    },
+    {
+      "id": "mariana",
+      "bbox": [
+        140.0,
+        9.0,
+        147.0,
+        16.0
+      ],
+      "source": {
+        "type": "gmrt"
+      },
+      "credit": "gmrt"
+    },
+    {
+      "id": "banda",
+      "bbox": [
+        124.0,
+        -9.0,
+        134.0,
+        -2.6
+      ],
+      "source": {
+        "type": "gmrt"
+      },
+      "credit": "gmrt",
+      "landMaxM": 3100
+    },
+    {
+      "id": "kawio",
+      "bbox": [
+        123.5,
+        1.0,
+        127.5,
+        5.5
+      ],
+      "source": {
+        "type": "gmrt"
+      },
+      "credit": "gmrt"
+    },
+    {
+      "id": "zealandia",
+      "bbox": [
+        165.0,
+        -48.0,
+        179.5,
+        -34.0
+      ],
+      "source": {
+        "type": "gmrt"
+      },
+      "credit": "gmrt"
+    },
+    {
+      "id": "gibraltar",
+      "bbox": [
+        -9.5,
+        34.5,
+        -2.0,
+        37.5
+      ],
+      "source": {
+        "type": "gmrt"
+      },
+      "credit": "gmrt"
+    },
+    {
+      "id": "pioneer",
+      "bbox": [
+        -123.85,
+        37.0,
+        -123.0,
+        37.7
+      ],
+      "source": {
+        "type": "gmrt",
+        "minResolutionM": 25
+      },
+      "maxCells": 4000000,
+      "credit": "gmrt"
+    },
+    {
+      "id": "monterey",
+      "bbox": [
+        -122.6,
+        36.3,
+        -121.75,
+        37.0
+      ],
+      "source": {
+        "type": "gmrt",
+        "minResolutionM": 25
+      },
+      "maxCells": 4000000,
+      "credit": "gmrt"
+    },
+    {
+      "id": "hunga",
+      "bbox": [
+        -175.47,
+        -20.64,
+        -175.3,
+        -20.47
+      ],
+      "cellSizeM": 10,
+      "source": {
+        "type": "gmrt",
+        "minResolutionM": 25
+      },
+      "overlays": [
+        {
+          "type": "files",
+          "label": "AUT May 2022 multibeam (10 m)",
+          "crs": "EPSG:32701",
+          "nodataValues": [
+            0
+          ],
+          "files": [
+            {
+              "url": "https://openrepository.aut.ac.nz/server/api/core/bitstreams/bd2fc670-22b8-45a3-8463-d72a2dd219f7/content",
+              "name": "hunga-may2022.tif"
+            },
+            {
+              "url": "https://openrepository.aut.ac.nz/server/api/core/bitstreams/e8e0ab10-4a18-4364-b14c-0669b9f125ba/content",
+              "name": "hunga-may2022.tfw"
+            }
+          ]
+        }
+      ],
+      "credit": "gmrt+hunga"
+    },
+    {
+      "id": "reef",
+      "bbox": [
+        145.4,
+        -16.6,
+        146.4,
+        -15.6
+      ],
+      "source": {
+        "type": "gmrt",
+        "minResolutionM": 40
+      },
+      "maxCells": 5000000,
+      "credit": "gmrt"
+    },
+    {
+      "id": "gulf",
+      "bbox": [
+        -94.5,
+        26.2,
+        -93.0,
+        27.35
+      ],
+      "source": {
+        "type": "geotiff",
+        "url": "https://www.boem.gov/sites/default/files/Bathymetry/BOEM_Bathymetry_West_meters_tiff.zip",
+        "zip": "BOEMbathyW_m.tif",
+        "decimate": 4,
+        "validRange": [
+          -20000,
+          0
+        ],
+        "nodataValues": [
+          0
+        ]
+      },
+      "credit": "boem"
+    }
   ]
 }

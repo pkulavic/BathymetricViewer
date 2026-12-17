@@ -14,6 +14,13 @@ Source types:
   geotiff  A GeoTIFF (or anything GDAL reads) by URL; set "zip" to the member
            name if it's inside a zip archive.
   ncss     A NetCDF Subset Service (THREDDS) URL template returning NetCDF.
+  files    Several files fetched side by side (e.g. a .tif and its .tfw world
+           file); the first is the grid. Each is {"url", "name"}.
+
+A place may also list "overlays": more sources (same schema) resampled onto
+the finished grid and written over it wherever they have data, e.g. a 10 m
+survey of a volcano's summit over a coarser regional base. "cellSizeM" fixes
+the output cell size (still capped by maxCells).
 
 Needs the packages in python_scripts/requirements.txt.
 """
@@ -28,7 +35,7 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from heightmap import DEFAULT_MAX_CELLS, fill_bad_cells, project, write_heightmap  # noqa: E402
+from heightmap import DEFAULT_MAX_CELLS, fill_bad_cells, project, reproject_into, write_heightmap  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 RAW = ROOT / "data" / "raw"
@@ -61,8 +68,8 @@ def approx_cell_m(bbox, max_cells):
     return math.sqrt(width * height / max_cells)
 
 
-def fetch(place):
-    src = place["source"]
+def fetch(place, src=None):
+    src = src or place["source"]
     kind = src["type"]
     bbox = place["bbox"]
     if kind == "gmrt":
@@ -77,11 +84,20 @@ def fetch(place):
         if src.get("zip"):
             member = RAW / Path(src["zip"]).name
             if not member.exists():
-                with zipfile.ZipFile(path) as z, z.open(src["zip"]) as fin, open(member, "wb") as fout:
-                    while chunk := fin.read(1 << 20):
-                        fout.write(chunk)
+                # The grid plus any sidecars sharing its stem (.tfw, .aux.xml,
+                # .prj), which may carry its georeference.
+                stem = Path(src["zip"]).stem
+                with zipfile.ZipFile(path) as z:
+                    for name in z.namelist():
+                        if Path(name).name.startswith(stem) and not name.endswith(".ovr"):
+                            with z.open(name) as fin, open(RAW / Path(name).name, "wb") as fout:
+                                while chunk := fin.read(1 << 20):
+                                    fout.write(chunk)
             return member
         return path
+    if kind == "files":
+        paths = [download(f["url"], RAW / place["id"] / f["name"]) for f in src["files"]]
+        return paths[0]
     if kind == "ncss":
         w, s, e, n = bbox
         url = src["url"].format(west=w, south=s, east=e, north=n, stride=src.get("stride", 1))
@@ -89,25 +105,41 @@ def fetch(place):
     raise ValueError(f"unknown source type {kind}")
 
 
-def read_cropped(path, place):
+def read_cropped(path, place, src_opts=None):
     """Read the source, cropped to the place's bbox, as (array, transform, crs)."""
     import rasterio
     from rasterio.warp import transform_bounds
     from rasterio.windows import from_bounds
 
-    src_opts = place["source"]
+    src_opts = src_opts or place["source"]
     with rasterio.open(path) as ds:
         crs = ds.crs or src_opts.get("crs", "EPSG:4326")
         bounds = transform_bounds("EPSG:4326", crs, *place["bbox"])
         window = from_bounds(*bounds, transform=ds.transform).round_offsets().round_lengths()
         window = window.intersection(rasterio.windows.Window(0, 0, ds.width, ds.height))
         band = src_opts.get("band", 1)
-        data = ds.read(band, window=window).astype(np.float64)
+        # "decimate": average N x N source cells while reading. For very high
+        # resolution sources whose window would otherwise be 100M+ cells.
+        n = src_opts.get("decimate", 1)
+        if n > 1:
+            from rasterio.enums import Resampling
+
+            shape = (int(window.height // n), int(window.width // n))
+            data = ds.read(band, window=window, out_shape=shape, resampling=Resampling.average,
+                           masked=True).filled(np.nan).astype(np.float64)
+            transform = ds.window_transform(window) * rasterio.Affine.scale(window.width / shape[1], window.height / shape[0])
+        else:
+            data = ds.read(band, window=window).astype(np.float64)
+            transform = ds.window_transform(window)
         if ds.nodata is not None:
             data[data == ds.nodata] = np.nan
-        transform = ds.window_transform(window)
     for v in src_opts.get("nodataValues", []):
         data[data == v] = np.nan
+    # "validRange": [lo, hi] in source units; anything outside is NODATA (e.g.
+    # a float32-minimum fill value that isn't declared as nodata).
+    if "validRange" in src_opts:
+        lo, hi = src_opts["validRange"]
+        data[(data < lo) | (data > hi)] = np.nan
     data *= src_opts.get("zScale", 1)  # e.g. feet -> meters, or positive-down -> negative
     # Some sources have clusters of corrupt land values (GMRT puts ~5,400 m
     # peaks on Seram, whose real summit is ~3,030 m). With "landMaxM" set,
@@ -124,8 +156,16 @@ def build(place):
     print(f"{place['id']}:")
     path = fetch(place)
     data, transform, crs = read_cropped(path, place)
-    grid, info = project(data, transform, crs, max_cells=place.get("maxCells", DEFAULT_MAX_CELLS))
+    grid, info = project(
+        data, transform, crs, max_cells=place.get("maxCells", DEFAULT_MAX_CELLS), pixel=place.get("cellSizeM")
+    )
+    for overlay in place.get("overlays", []):
+        o_data, o_transform, o_crs = read_cropped(fetch(place, overlay), place, overlay)
+        grid, covered = reproject_into(grid, info, o_data, o_transform, o_crs)
+        print(f"  overlay {overlay.get('label', overlay['type'])}: {covered} cells")
     info["source"] = {k: v for k, v in place["source"].items() if k not in ("nodataValues",)}
+    if place.get("overlays"):
+        info["overlays"] = [o.get("label", o["type"]) for o in place["overlays"]]
     info["credit"] = place.get("credit")
     write_heightmap(grid, ROOT / "data" / place["id"], info)
 

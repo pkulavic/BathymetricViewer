@@ -29,13 +29,14 @@ NODATA_OUT = -32767
 DEFAULT_MAX_CELLS = 6_000_000  # what the viewer comfortably renders on a phone
 
 
-def project(data, src_transform, src_crs, src_nodata=None, max_cells=DEFAULT_MAX_CELLS, center=None):
+def project(data, src_transform, src_crs, src_nodata=None, max_cells=DEFAULT_MAX_CELLS, center=None, pixel=None):
     """Reproject `data` to Transverse Mercator. Returns (grid, info).
 
-    The cell size starts at the source's own resolution at the centre (the
-    geometric mean of its true width and height there) and is coarsened only
-    if the result would exceed `max_cells`.
+    The cell size starts at `pixel` if given, else at the source's own
+    resolution at the centre (the geometric mean of its true width and height
+    there), and is coarsened only if the result would exceed `max_cells`.
     """
+    requested_pixel = pixel
     from pyproj import Geod, Transformer
     from rasterio.crs import CRS
     from rasterio.transform import array_bounds
@@ -56,7 +57,7 @@ def project(data, src_transform, src_crs, src_nodata=None, max_cells=DEFAULT_MAX
     (lo0, la0), (lo1, la1), (lo2, la2) = to_ll.transform(x0, y0), to_ll.transform(x1, y1), to_ll.transform(x2, y2)
     cell_w = geod.inv(lo0, la0, lo1, la1)[2]
     cell_h = geod.inv(lo0, la0, lo2, la2)[2]
-    pixel = math.sqrt(cell_w * cell_h)
+    pixel = requested_pixel or math.sqrt(cell_w * cell_h)
 
     proj4 = f"+proj=tmerc +lat_0={lat0:.6f} +lon_0={lon0:.6f} +k=1 +x_0=0 +y_0=0 +datum=WGS84 +units=m +no_defs"
     dst_crs = CRS.from_proj4(proj4)
@@ -71,7 +72,9 @@ def project(data, src_transform, src_crs, src_nodata=None, max_cells=DEFAULT_MAX
         )
         if width * height <= max_cells:
             break
-        pixel *= math.sqrt(width * height / max_cells) * 1.01
+        # Always grow by at least 1 m: rounding a smaller step would land back
+        # on the same whole-meter size and loop forever.
+        pixel = max(math.ceil(pixel * math.sqrt(width * height / max_cells)), pixel + 1)
 
     src = np.where(np.isnan(data), np.nan, data).astype(np.float64)
     out = np.full((height, width), np.nan, dtype=np.float64)
@@ -96,6 +99,34 @@ def project(data, src_transform, src_crs, src_nodata=None, max_cells=DEFAULT_MAX
         "bboxDeg": {"west": west, "south": south, "east": east, "north": north},
     }
     return out, info
+
+
+def reproject_into(grid, info, data, src_transform, src_crs, src_nodata=None):
+    """Resample another source onto an existing projected grid (from
+    `project`) and overwrite `grid` wherever that source has data. Used to lay
+    a high-resolution survey over a coarser base."""
+    from rasterio.crs import CRS
+    from rasterio.transform import Affine
+    from rasterio.warp import Resampling, reproject
+
+    cell = info["cellSizeM"]
+    dst_transform = Affine(cell, 0, info["originM"]["x"], 0, -cell, info["originM"]["y"])
+    layer = np.full(grid.shape, np.nan, dtype=np.float64)
+    reproject(
+        source=data.astype(np.float64),
+        destination=layer,
+        src_transform=src_transform,
+        src_crs=CRS.from_user_input(src_crs),
+        src_nodata=np.nan if src_nodata is None else src_nodata,
+        dst_transform=dst_transform,
+        dst_crs=CRS.from_proj4(info["projection"]),
+        dst_nodata=np.nan,
+        resampling=Resampling.bilinear,
+    )
+    covered = ~np.isnan(layer)
+    out = grid.copy()
+    out[covered] = layer[covered]
+    return out, int(covered.sum())
 
 
 def fill_bad_cells(data, bad, max_iter=500):

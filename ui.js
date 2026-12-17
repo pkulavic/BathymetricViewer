@@ -11,7 +11,7 @@ const isTouchFirst = () => window.matchMedia("(pointer: coarse)").matches;
 const isLargeScreen = () =>
   window.matchMedia("(min-width: 768px) and (min-height: 521px)").matches;
 
-export function initUI({ onPlaceSelected, onHome, onNorthUp, exaggeration, sun }) {
+export function initUI({ onPlaceSelected, onHome, onNorthUp, exaggeration, sun, sea }) {
   const body = document.body;
   const selector = $("dataset-selector");
   const panel = $("panel");
@@ -99,6 +99,24 @@ export function initUI({ onPlaceSelected, onHome, onNorthUp, exaggeration, sun }
       format: compassPoint,
       value: sun.initial,
       onChange: sun.onChange,
+    },
+    {
+      id: "sea",
+      label: "Sea",
+      title: "Sea level relative to today (last ice age: about −120 m)",
+      // -150 m (past the last ice age) to +80 m (about what melting all land
+      // ice would add). Snaps to whole meters.
+      min: -150,
+      max: 80,
+      toSlider(v) {
+        return Math.round(((v - this.min) / (this.max - this.min)) * SLIDER_MAX);
+      },
+      fromSlider(p) {
+        return Math.round(this.min + (p / SLIDER_MAX) * (this.max - this.min));
+      },
+      format: (v) => (v === 0 ? "today" : `${v > 0 ? "+" : "−"}${Math.abs(v)} m`),
+      value: sea.initial,
+      onChange: sea.onChange,
     },
   ];
 

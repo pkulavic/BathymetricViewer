@@ -1,0 +1,31 @@
+{
+  "projection": "+proj=tmerc +lat_0=-20.555115 +lon_0=-175.385193 +k=1 +x_0=0 +y_0=0 +datum=WGS84 +units=m +no_defs",
+  "cellSizeM": 10,
+  "originM": {
+    "x": -8854.39,
+    "y": 9423.995
+  },
+  "sourceCellSizeM": {
+    "eastWest": 57.5,
+    "northSouth": 57.1
+  },
+  "bboxDeg": {
+    "west": -175.47005960642335,
+    "south": -20.640237340803527,
+    "east": -175.30032613576418,
+    "north": -20.469992332394447
+  },
+  "source": {
+    "type": "gmrt",
+    "minResolutionM": 25
+  },
+  "overlays": [
+    "AUT May 2022 multibeam (10 m)"
+  ],
+  "credit": "gmrt+hunga",
+  "ncols": 1770,
+  "nrows": 1885,
+  "NODATA_value": -32767.0,
+  "encoding": "elevation_m = (R << 8 | G) - 32768; row 0 is north",
+  "checksum": 106087654733
+}

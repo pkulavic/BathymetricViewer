@@ -20,6 +20,25 @@ const GMRT = {
   url: "https://www.gmrt.org",
 };
 
+const BOEM = {
+  short: "Data: BOEM 3D seismic",
+  full:
+    "Bathymetry: Bureau of Ocean Energy Management (2016), Northern Gulf of Mexico " +
+    "Deepwater Bathymetry Grid from 3D Seismic (40 ft grid, shown here at ~60 m). " +
+    "Public domain.",
+  url: "https://www.boem.gov/Gulf-of-Mexico-Deepwater-Bathymetry/",
+};
+
+const GMRT_AND_HUNGA_SURVEY = {
+  short: "Data: AUT 2022 survey + GMRT",
+  full:
+    "Summit: Ribó, M. & Cronin, S.J. (2023), Hunga Volcano seafloor bathymetry " +
+    "(May 2022 multibeam, 10 m), Auckland University of Technology, " +
+    "doi:10.24135/10292/21724, CC BY 4.0. Surroundings: GMRT, Ryan et al. (2009), " +
+    "doi:10.1029/2008GC002332, CC BY 4.0.",
+  url: "https://doi.org/10.24135/10292/21724",
+};
+
 export const PLACES = [
   // ---- Indonesia ----
   {
@@ -88,6 +107,30 @@ export const PLACES = [
       "the modern record.",
   },
   {
+    id: "hunga",
+    region: "Pacific",
+    title: "Hunga volcano (after 2022)",
+    credit: GMRT_AND_HUNGA_SURVEY,
+    blurb:
+      "In January 2022 this submarine volcano produced one of the most violent " +
+      "eruptions in the modern record. Surveys in the months after found that " +
+      "its caldera had collapsed: the floor was about 700 m deeper than before, " +
+      "and the islands that had stood above it were almost gone. The summit " +
+      "area here is the May 2022 survey at 10 m resolution; the surroundings " +
+      "come from older, coarser data.",
+  },
+  {
+    id: "reef",
+    region: "Pacific",
+    title: "Great Barrier Reef",
+    credit: GMRT,
+    blurb:
+      "The world's largest coral reef system, seen here just north of Cairns. " +
+      "Behind the outer barrier reefs lies a shallow lagoon dotted with " +
+      "individual reefs; just beyond it, the continental slope drops away " +
+      "toward the Queensland Trough, more than 1 km deep.",
+  },
+  {
     id: "zealandia",
     region: "Pacific",
     title: "New Zealand and Zealandia",
@@ -151,6 +194,19 @@ export const PLACES = [
   },
 
   // ---- Atlantic ----
+  {
+    id: "gulf",
+    region: "Atlantic",
+    title: "Gulf of Mexico salt basins",
+    credit: BOEM,
+    blurb:
+      "Under this seafloor lies a thick layer of salt, laid down when the young " +
+      "Gulf repeatedly dried out about 160 million years ago. Buried under " +
+      "sediment, the salt flows like slow glacier ice: it bulges up as domes, " +
+      "leaves sunken mini-basins between them, and has pushed out over the " +
+      "deeper seafloor to form the lobed cliff of the Sigsbee Escarpment along " +
+      "the bottom. This grid was mapped from oil-industry 3D seismic surveys.",
+  },
   {
     id: "gibraltar",
     region: "Atlantic",

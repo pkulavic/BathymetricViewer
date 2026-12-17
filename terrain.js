@@ -36,6 +36,10 @@ export function createTerrainMaterial() {
     // depthCurve < 1 spends more of the ramp on shallow water (shelves are a
     // few hundred meters against a ~6 km range); shallowEnd < 1 stops short of
     // the palest colors so shallow water doesn't read as ice.
+    // Sea level (m, relative to today) for the Sea tool: everything is colored
+    // as land or sea relative to it. coastline > 0 draws the shoreline.
+    seaLevel: { value: 0 },
+    coastline: { value: 0 },
     depthCurve: { value: 0.6 }, // chosen by eye on Hawaii and California
     shallowEnd: { value: 0.9 },
   };
@@ -77,6 +81,8 @@ export function createTerrainMaterial() {
         uniform float landMax;
         uniform float depthCurve;
         uniform float shallowEnd;
+        uniform float seaLevel;
+        uniform float coastline;
         varying vec2 vTerrainUv;
 
         // colormap: 256x2, row 0 = ocean (deep -> shallow), row 1 = land
@@ -94,7 +100,12 @@ export function createTerrainMaterial() {
         "#include <color_fragment>",
         `vec4 terrainSample = texture(heightMap, vTerrainUv);
         if (terrainSample.a < 0.5) discard; // NODATA
-        diffuseColor.rgb = terrainColor(terrainSample.r);`
+        // Heights relative to the chosen sea level (0 = today).
+        float relHeight = terrainSample.r - seaLevel;
+        diffuseColor.rgb = terrainColor(relHeight);
+        // Shoreline: ~1 px wide at any zoom, via the screen-space derivative.
+        float shore = coastline * (1.0 - smoothstep(0.0, 1.2 * fwidth(relHeight), abs(relHeight)));
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.0), shore);`
       )
       .replace(
         "#include <normal_fragment_begin>",
