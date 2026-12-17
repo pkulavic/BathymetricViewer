@@ -21,6 +21,8 @@
   [headers.values]
     Cache-Control = "public, max-age=31536000"
 
+# Requested as <name>.webp?v=<checksum> (see load_data.js), so a regenerated
+# grid always arrives under a new URL despite the long cache lifetime.
 [[headers]]
   for = "/data/*.webp"
   [headers.values]

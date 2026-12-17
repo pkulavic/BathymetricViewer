@@ -44,10 +44,12 @@ function cellSizeFromDegrees(header) {
 }
 
 async function loadHeightmapWebP(basePath, { signal }) {
-  const [meta, blob] = await Promise.all([
-    fetchOk(`${basePath}.json`, signal).then((r) => r.json()),
-    fetchOk(`${basePath}.webp`, signal).then((r) => r.blob()),
-  ]);
+  const meta = await (await fetchOk(`${basePath}.json`, signal)).json();
+  // The checksum in the URL makes the image content-addressed: the .webp is
+  // cached for a year (netlify.toml), so a regenerated grid must arrive under
+  // a new URL or browsers would keep the old one, fail the checksum, and fall
+  // back to the slow .asc until it expired.
+  const blob = await (await fetchOk(`${basePath}.webp?v=${meta.checksum}`, signal)).blob();
 
   // 'none' on both: the pixels are data, not colors. Any color management or
   // premultiplication would corrupt the elevations.

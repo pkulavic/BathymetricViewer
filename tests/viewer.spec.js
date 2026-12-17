@@ -251,12 +251,18 @@ test.describe("data loading", () => {
   test("uses the compact heightmap, not the text grid", async ({ page }) => {
     const requested = [];
     const warnings = [];
-    page.on("request", (r) => requested.push(new URL(r.url()).pathname));
+    const fullUrls = [];
+    page.on("request", (r) => {
+      requested.push(new URL(r.url()).pathname);
+      fullUrls.push(r.url());
+    });
     page.on("console", (m) => m.type() === "warning" && warnings.push(m.text()));
     await open(page, "#hawaii", { skipHint: true });
     expect(requested).toContain("/data/hawaii.webp");
     expect(requested).toContain("/data/hawaii.json");
     expect(requested).not.toContain("/data/hawaii.asc");
+    const meta = await (await page.request.get("data/hawaii.json")).json();
+    expect(fullUrls.some((u) => u.endsWith(`/data/hawaii.webp?v=${meta.checksum}`)), "image URL carries the checksum").toBe(true);
     expect(warnings.filter((w) => w.includes("falling back"))).toEqual([]);
   });
 
@@ -275,7 +281,7 @@ test.describe("data loading", () => {
   });
 
   test("the text-grid fallback is drawn near true scale too", async ({ page }) => {
-    await page.route("**/data/california.webp", (route) => route.fulfill({ status: 404, body: "" }));
+    await page.route("**/data/california.webp?*", (route) => route.fulfill({ status: 404, body: "" }));
     await open(page, "#california", { skipHint: true });
     const extent = await page.evaluate(() => window.__bathy.extent());
     // 2024 x 2753 cells of 0.0041667°, sized at 36.6°N: 372.7 m x 462.4 m.
@@ -283,7 +289,7 @@ test.describe("data loading", () => {
   });
 
   test("falls back to the text grid if the heightmap is unusable", async ({ page }) => {
-    await page.route("**/data/hawaii.webp", (route) => route.fulfill({ status: 404, body: "" }));
+    await page.route("**/data/hawaii.webp?*", (route) => route.fulfill({ status: 404, body: "" }));
     const requested = [];
     page.on("request", (r) => requested.push(new URL(r.url()).pathname));
     await open(page, "#hawaii", { skipHint: true });
