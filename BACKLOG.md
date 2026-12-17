@@ -127,18 +127,32 @@ real-phone numbers.
 
 ## More places (see `docs/datasets.md`)
 
-- [ ] Converter: read GeoTIFF and NetCDF as well as ESRI ASCII (rasterio
-      reads all three), and handle a bounding box that crosses 180°.
-- [ ] Data access: allow `gmrt.org` in the environment's network settings, so
-      areas can be fetched by URL (CC BY 4.0, best available resolution).
-- [ ] **Wallace Line** (Bali / Lombok / Sunda Shelf), with a **sea-level
-      tool**: lower the water 120 m and Sundaland appears.
-- [ ] **Tonga Trench and Horizon Deep** (+ Hunga volcano close-up later).
-- [ ] **Mariana Trench and Challenger Deep**, with a to-scale Everest.
-- [ ] Banda Arc / Weber Deep; Kawio Barat; a Great Barrier Reef close-up;
-      a Gulf of Mexico (BOEM 12 m) close-up.
-- [ ] Upgrade existing places from GEBCO 2023 to GEBCO 2026, and fetch the
-      TID (data-confidence) grids alongside.
+- [x] **Data pipeline** (`python_scripts/`): `atlas.json` lists each place
+      (bbox, source, options); `build_atlas.py` fetches it (GMRT GridServer,
+      GeoTIFF/zip by URL, multi-file, or tiled sources), crops, refills
+      corrupt land values (`landMaxM`), lays high-res overlays on a base,
+      reprojects to Transverse Mercator under a cell budget and writes the
+      heightmap. Downloads are cached in `data/raw/` (gitignored).
+- [x] **12 new places**:
+  - Indonesia: Wallace Line, Banda Sea / Weber Deep, Kawio Barat.
+  - Pacific: Mariana Trench, Tonga Trench, Hunga volcano (AUT 2022 10 m
+    survey over GMRT), Great Barrier Reef, New Zealand / Zealandia.
+  - California: San Francisco Bay (NOAA CUDEM ~3 m, shown at 12 m),
+    Monterey Canyon; Pioneer Seamount rebuilt from GMRT with a real
+    georeference.
+  - Atlantic: Gulf of Mexico salt basins (BOEM 3D seismic), Strait of
+    Gibraltar.
+- [x] **Sea-level tool** (Sea tab, −150 m to +80 m, with a shoreline).
+- [x] Picker grouped by region; per-place data credits; per-place
+      starting exaggeration.
+- [ ] **To-scale Everest** in the Mariana Trench (brief differentiator #5).
+- [ ] Upgrade Hawaii and California from GEBCO 2023 (local `.asc`) to GMRT
+      or GEBCO 2026, and fetch the TID (data-confidence) grids.
+- [ ] Hunga before/after: a pre-eruption survey to compare with the 2022
+      one.
+- [ ] SF Bay at full resolution: the USGS 1 m central-bay survey needs a
+      USGS login to download; CUDEM is the public alternative used now.
+- [ ] Camera presets per place (a tuned starting view, not just a fit).
 
 ## Later / parked
 
@@ -147,11 +161,7 @@ real-phone numbers.
 - [ ] Tilt-the-phone mode using the gyroscope
 - [ ] Tiled pyramid for regions larger than one grid (`hawaii-extended`)
 - [ ] Data-confidence layer from the GEBCO TID grid (brief differentiator #4)
-- [ ] Pioneer Seamount: its grid isn't georeferenced. Re-source it or drop
-      it from the picker.
 - [ ] Favicon
-- [ ] Pioneer shows red patches (its NODATA value is 0, so real cells may be
-      misread). Covered by the Pioneer item above.
 - [ ] California shows a straight east–west seam across the deep ocean,
       about a third of the way down. It's in the source grid (likely a GEBCO
       compilation boundary), not the renderer.

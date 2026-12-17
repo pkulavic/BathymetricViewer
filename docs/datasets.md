@@ -1,5 +1,19 @@
 # Candidate places and data sources
 
+> **Status (Dec 2026):** everything recommended below has been added, plus San
+> Francisco Bay. The places are in `places.js`; how each is built is in
+> `python_scripts/atlas.json`. Notes from building them:
+> - **GMRT** works well by URL. Its land data has occasional corrupt clusters:
+>   Papua's Bird's Head reached ~6,300 m and Seram ~5,400 m (real summits are
+>   below about 3,000 m). Those were cropped out or refilled with `landMaxM`.
+> - **Hunga:** the AUT GeoTIFFs have no embedded CRS. The `.tfw` coordinates
+>   are UTM zone 1S (EPSG:32701), and zeros mean no data.
+> - **BOEM:** NAD27 Transverse Mercator in US feet; empty cells are 0 or the
+>   float32 minimum.
+> - **SF Bay:** the USGS 1 m survey's download needs a USGS login, and NOAA's
+>   old THREDDS server was down. **NOAA CUDEM** 1/9″ tiles (public S3 bucket,
+>   listed via coast.noaa.gov) worked, and are seamless topo-bathymetry.
+
 Research notes for growing the atlas, December 2026. Every place below can be
 added with the existing pipeline (`python_scripts/asc_to_webp.py`). The main
 practical questions are where the data comes from and how big the area is.
