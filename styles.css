@@ -119,8 +119,11 @@ body.immersive .chrome {
 }
 
 @media (max-width: 420px) {
-    #app-title { font-size: 15px; }
+    #app-title { font-size: 15px; flex: 0 0 auto; }
     #topbar { gap: 8px; }
+    /* The picker takes what's left; long place names truncate inside it (the
+       panel shows the full name). */
+    #dataset-selector { flex: 1 1 auto; min-width: 0; max-width: none; }
 }
 
 /* ---------- loading ---------- */

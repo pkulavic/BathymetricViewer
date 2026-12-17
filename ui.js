@@ -1,6 +1,6 @@
 // DOM side of the viewer: picker, info panel, compass, loading states, hint.
 // Knows nothing about three.js; main.js drives it through the returned API.
-import { PLACES, ATTRIBUTION_SHORT } from "./places.js";
+import { PLACES, REGIONS } from "./places.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -20,11 +20,16 @@ export function initUI({ onPlaceSelected, onHome, onNorthUp, exaggeration, sun }
   const hint = $("gesture-hint");
 
   // ---- place picker ----
-  for (const place of PLACES) {
-    const option = document.createElement("option");
-    option.value = place.id;
-    option.textContent = place.title;
-    selector.appendChild(option);
+  for (const region of REGIONS) {
+    const group = document.createElement("optgroup");
+    group.label = region;
+    for (const place of PLACES.filter((p) => p.region === region)) {
+      const option = document.createElement("option");
+      option.value = place.id;
+      option.textContent = place.title;
+      group.appendChild(option);
+    }
+    selector.appendChild(group);
   }
   selector.addEventListener("change", () => {
     onPlaceSelected(selector.value);
@@ -154,7 +159,13 @@ export function initUI({ onPlaceSelected, onHome, onNorthUp, exaggeration, sun }
   function setPlace(place) {
     selector.value = place.id;
     $("place-title").textContent = place.title;
-    $("place-source").textContent = ATTRIBUTION_SHORT;
+    $("place-source").textContent = place.credit.short;
+    const attribution = $("attribution");
+    attribution.textContent = `${place.credit.full} `;
+    const link = document.createElement("a");
+    link.href = place.credit.url;
+    link.textContent = place.credit.url.replace(/^https:\/\//, "");
+    attribution.appendChild(link);
     $("place-blurb").textContent = place.blurb;
     document.title = `${place.title} · Bathymetric Viewer`;
   }

@@ -1,10 +1,109 @@
-// The atlas: one entry per place. The picker, the URL hash and the info panel
-// are all driven from this list. `id` is what appears in the URL (#hawaii).
+// The atlas: one entry per place. The picker (grouped by region), the URL hash
+// and the info panel are all driven from this list. `id` is what appears in
+// the URL (#hawaii) and names the data files (data/<id>.webp + .json).
+//
+// Data for most places is built by python_scripts/build_atlas.py from
+// python_scripts/atlas.json; Hawaii and California by asc_to_webp.py.
+
+const GEBCO_2023 = {
+  short: "Data: GEBCO 2023",
+  full:
+    "Bathymetry: GEBCO Compilation Group (2023) GEBCO 2023 Grid.",
+  url: "https://doi.org/10.5285/f98b053b-0cbc-6c23-e053-6c86abc0af7b",
+};
+
+const GMRT = {
+  short: "Data: GMRT",
+  full:
+    "Bathymetry: Global Multi-Resolution Topography (GMRT). Ryan, W.B.F. et al. " +
+    "(2009), Geochem. Geophys. Geosyst., 10, Q03014, doi:10.1029/2008GC002332. CC BY 4.0.",
+  url: "https://www.gmrt.org",
+};
+
 export const PLACES = [
+  // ---- Indonesia ----
+  {
+    id: "wallace",
+    region: "Indonesia",
+    title: "The Wallace Line",
+    credit: GMRT,
+    blurb:
+      "West of Bali the Sunda Shelf is barely 100 m deep. In the last ice age " +
+      "the sea was about 120 m lower, and Java, Sumatra, Borneo and Bali were " +
+      "one landmass joined to Asia. The Lombok Strait, just east of Bali, is " +
+      "narrow but deep, and it never closed. Animals couldn't cross it, which is " +
+      "why Asian wildlife stops at Bali and Australian-type wildlife begins on " +
+      "Lombok: the boundary Alfred Russel Wallace described in the 1850s. Try " +
+      "the Sea tool and lower the sea by 120 m.",
+  },
+  {
+    id: "banda",
+    region: "Indonesia",
+    title: "Banda Sea and Weber Deep",
+    credit: GMRT,
+    blurb:
+      "Here the edge of the Australian continent collides with Indonesia, and " +
+      "the Banda Arc of islands curls around into a horseshoe. Inside the curve " +
+      "lies Weber Deep, more than 7 km deep: the deepest point in any ocean that " +
+      "isn't a trench. It's thought to have opened as the crust slid apart along " +
+      "a huge, gently dipping fault, the Banda Detachment.",
+  },
+  {
+    id: "kawio",
+    region: "Indonesia",
+    title: "Kawio Barat volcano",
+    credit: GMRT,
+    blurb:
+      "North of Sulawesi, the small Molucca Sea plate is being pushed down on " +
+      "both sides at once. Above it, in the Sangihe arc, the submarine volcano " +
+      "Kawio Barat rises roughly 3.8 km from the seafloor. Its summit, nearly " +
+      "2 km down, has hydrothermal vents with their own communities of life, " +
+      "filmed by the joint US–Indonesian INDEX-SATAL expedition in 2010.",
+  },
+
+  // ---- Pacific ----
+  {
+    id: "mariana",
+    region: "Pacific",
+    title: "Mariana Trench",
+    credit: GMRT,
+    blurb:
+      "Some of the oldest seafloor in the ocean sinks beneath the Mariana " +
+      "Islands here. Near the trench's southern end is the Challenger Deep, the " +
+      "deepest known place on Earth, about 10,935 m down. Set Everest (8,849 m) " +
+      "on its floor and there would still be more than 2 km of water above the " +
+      "summit.",
+  },
+  {
+    id: "tonga",
+    region: "Pacific",
+    title: "Tonga Trench",
+    credit: GMRT,
+    blurb:
+      "The Pacific Plate dives westward beneath Tonga, carving one of the " +
+      "deepest trenches on Earth. Its deepest point, the Horizon Deep, is about " +
+      "10,800 m down: second only to the Challenger Deep, and the deepest place " +
+      "in the Southern Hemisphere. The volcanic ridge above it includes Hunga " +
+      "Tonga–Hunga Haʻapai, whose 2022 eruption was one of the most violent in " +
+      "the modern record.",
+  },
+  {
+    id: "zealandia",
+    region: "Pacific",
+    title: "New Zealand and Zealandia",
+    credit: GMRT,
+    blurb:
+      "New Zealand is the highest ground of Zealandia, a continent about 94% " +
+      "under water. Its drowned plateaus, such as the Challenger Plateau to the " +
+      "west and the Chatham Rise to the east, are continental crust: far " +
+      "shallower than the ocean floor around them. Off the North Island's east " +
+      "coast, the Hikurangi Trough marks where the Pacific Plate slides beneath.",
+  },
   {
     id: "hawaii",
+    region: "Pacific",
     title: "Hawaiian Islands",
-    grid: "data/hawaii", // .webp + .json, falling back to .asc
+    credit: GEBCO_2023,
     blurb:
       "The islands are the tops of volcanoes built by a hotspot beneath the " +
       "Pacific Plate. The plate drifts northwest over it, so the islands get " +
@@ -12,10 +111,13 @@ export const PLACES = [
       "growing. Their weight bends the seafloor down, which leaves a deep moat " +
       "around the chain and a low swell farther out.",
   },
+
+  // ---- California ----
   {
     id: "california",
+    region: "California",
     title: "California Margin",
-    grid: "data/california", // .webp + .json, falling back to .asc
+    credit: GEBCO_2023,
     blurb:
       "Here the continental shelf is narrow, and canyons such as Monterey cut " +
       "deep into the slope. In the south, the Continental Borderland is a " +
@@ -24,13 +126,47 @@ export const PLACES = [
       "plates meet.",
   },
   {
-    id: "pioneer",
-    title: "Pioneer Seamount",
-    grid: "data/pioneer", // .webp + .json, falling back to .asc
+    id: "monterey",
+    region: "California",
+    title: "Monterey Canyon",
+    credit: GMRT,
     blurb:
-      "A seamount off central California, west of Half Moon Bay. Note: this " +
-      "grid has no geographic coordinates, so its scale is approximate.",
+      "One of the largest submarine canyons on the Pacific coast of North " +
+      "America, comparable in scale to the Grand Canyon. It starts almost at " +
+      "the beach in Monterey Bay and cuts down the continental slope to more " +
+      "than 3 km below sea level. Underwater avalanches of sediment still race " +
+      "down it.",
+  },
+  {
+    id: "pioneer",
+    region: "California",
+    title: "Pioneer Seamount",
+    credit: GMRT,
+    blurb:
+      "An extinct volcano about 95 km off the coast southwest of San Francisco, " +
+      "rising from the foot of the continental slope to less than 1,000 m below " +
+      "the surface. NOAA once listened to the ocean from its summit with a " +
+      "cabled hydrophone array, recording whales and earthquakes. The Farallon " +
+      "Islands poke above the sea at the top right.",
+  },
+
+  // ---- Atlantic ----
+  {
+    id: "gibraltar",
+    region: "Atlantic",
+    title: "Strait of Gibraltar",
+    credit: GMRT,
+    blurb:
+      "About 5.3 million years ago the Mediterranean, which had largely dried " +
+      "out, refilled from the Atlantic through this strait. One hypothesis, the " +
+      "Zanclean flood, holds that the inrush carved an erosion channel nearly " +
+      "400 km long and several hundred meters deep, from the Gulf of Cádiz into " +
+      "the Alboran Sea, possibly in just a few years. How fast it really " +
+      "happened is still debated.",
   },
 ];
 
-export const ATTRIBUTION_SHORT = "Data: GEBCO 2023";
+export const REGIONS = [...new Set(PLACES.map((p) => p.region))];
+
+// Where a first visit (no #place in the URL) starts.
+export const DEFAULT_PLACE_ID = "hawaii";

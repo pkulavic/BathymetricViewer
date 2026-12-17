@@ -172,7 +172,8 @@ test.describe("phone, portrait", () => {
   });
 
   test("every place loads", async ({ page }) => {
-    for (const id of ["hawaii", "california", "pioneer"]) {
+    const { PLACES } = await import("../places.js");
+    for (const { id } of PLACES) {
       await open(page, `#${id}`, { skipHint: true });
       const v = await view(page);
       expect([v.x, v.z, v.d].every(Number.isFinite), id).toBe(true);
@@ -273,7 +274,8 @@ test.describe("data loading", () => {
     await open(page, "#california", { skipHint: true });
     const meta = await (await page.request.get("data/california.json")).json();
     const extent = await page.evaluate(() => window.__bathy.extent());
-    expect(meta.cellSizeM).toBe(415);
+    expect(meta.cellSizeM).toBeGreaterThan(400);
+    expect(meta.cellSizeM).toBeLessThan(430);
     // Phones use every 2nd cell as a vertex, so allow for a dropped last column.
     expect(Math.abs(extent.x - (meta.ncols - 1) * meta.cellSizeM)).toBeLessThanOrEqual(2 * meta.cellSizeM);
     expect(Math.abs(extent.z - (meta.nrows - 1) * meta.cellSizeM)).toBeLessThanOrEqual(2 * meta.cellSizeM);

@@ -26,3 +26,6 @@ data/hawaii-extended.asc
 # Playwright output
 test-results/
 playwright-report/
+
+# Downloaded source grids for build_atlas.py (re-fetchable)
+data/raw/

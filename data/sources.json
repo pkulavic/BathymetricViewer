@@ -5,7 +5,6 @@
     "Conflating the two is what produced the horizontal-stretch bug in createBuffer.js",
     "(a hardcoded `cellsize = 450` meters applied to a 0.004166667-degree grid)."
   ],
-
   "sources": {
     "gebco_2023": {
       "name": "GEBCO 2023 Grid",
@@ -17,9 +16,16 @@
       "nativeResolution": "15 arc-seconds",
       "horizontalDatum": "WGS 84 (EPSG:4326)",
       "verticalDatum": "Mean sea level; elevations in meters, negative = below sea level"
+    },
+    "gmrt": {
+      "name": "Global Multi-Resolution Topography (GMRT) synthesis",
+      "citation": "Ryan, W.B.F. et al. (2009), Global Multi-Resolution Topography synthesis, Geochem. Geophys. Geosyst., 10, Q03014, doi:10.1029/2008GC002332",
+      "url": "https://www.gmrt.org",
+      "license": "CC BY 4.0",
+      "access": "GridServer by bounding box; see python_scripts/atlas.json and build_atlas.py",
+      "notes": "Multibeam where surveyed (~100 m or finer), GEBCO elsewhere. Land values have occasional corrupt clusters (e.g. Seram); atlas.json landMaxM refills them."
     }
   },
-
   "grids": [
     {
       "id": "hawaii",
@@ -32,7 +38,12 @@
       "yllcornerDeg": 18.270833333333,
       "cellSizeDeg": 0.004166666667,
       "nodataValue": -32767,
-      "bboxDeg": { "west": -160.891667, "south": 18.270833, "east": -153.9625, "north": 22.620833 },
+      "bboxDeg": {
+        "west": -160.891667,
+        "south": 18.270833,
+        "east": -153.9625,
+        "north": 22.620833
+      },
       "verified": true
     },
     {
@@ -46,7 +57,12 @@
       "yllcornerDeg": 30.879166666667,
       "cellSizeDeg": 0.004166666667,
       "nodataValue": -32767,
-      "bboxDeg": { "west": -126.0125, "south": 30.879167, "east": -117.579167, "north": 42.35 },
+      "bboxDeg": {
+        "west": -126.0125,
+        "south": 30.879167,
+        "east": -117.579167,
+        "north": 42.35
+      },
       "verified": true
     },
     {
@@ -60,33 +76,34 @@
       "yllcornerDeg": 17.704166666667,
       "cellSizeDeg": 0.004166666667,
       "nodataValue": -32767,
-      "bboxDeg": { "west": -175.108333, "south": 17.704167, "east": -153.408333, "north": 26.854167 },
+      "bboxDeg": {
+        "west": -175.108333,
+        "south": 17.704167,
+        "east": -153.408333,
+        "north": 26.854167
+      },
       "verified": true,
       "notes": "11.4M cells. Not served by the current renderer — exceeds what a single un-tiled mesh handles. Kept out of git; regenerate or fetch from GEBCO."
     },
     {
       "id": "pioneer",
-      "file": "data/pioneer.asc",
+      "file": "data/pioneer.webp",
       "title": "Pioneer Seamount",
-      "source": "UNKNOWN",
-      "ncols": 632,
-      "nrows": 732,
-      "xllcornerDeg": null,
-      "yllcornerDeg": null,
-      "cellSizeDeg": null,
-      "nodataValue": 0.0,
-      "bboxDeg": null,
-      "verified": false,
-      "notes": [
-        "NOT GEOREFERENCED. Produced by python_scripts/tiff.py from 'data/exportImage (3).tiff',",
-        "which writes an ESRI ASCII header with empty xllcorner/yllcorner/cellsize fields.",
-        "Original source of the TIFF is unrecorded (likely a Google Earth Engine export).",
-        "NODATA_value of 0.0 is also wrong for bathymetry — 0 m is a valid elevation (shoreline).",
-        "Do not treat this grid as spatially accurate until it is re-derived from a cited source."
-      ]
+      "source": "gmrt",
+      "bboxDeg": {
+        "west": -123.85,
+        "south": 37.0,
+        "east": -123.0,
+        "north": 37.7
+      },
+      "builtBy": "python_scripts/build_atlas.py (atlas.json)",
+      "verified": true,
+      "notes": "Replaces an earlier ungeoreferenced grid of unknown origin (removed). Seamount summit ~37.35N 123.435W."
+    },
+    {
+      "$comment": "All other places are built from GMRT by build_atlas.py; their bounding boxes and options live in python_scripts/atlas.json, and each data/<id>.json records its source and projection."
     }
   ],
-
   "previouslyFetched": {
     "$comment": [
       "Ocean-basin GEBCO 2023 extracts that were staged in git but never committed,",
@@ -99,20 +116,41 @@
     "extents": [
       {
         "label": "Pacific basin",
-        "bboxDeg": { "west": 142.9167, "south": -57.2417, "east": -75.9375, "north": 44.7542 },
-        "ncols": 33875, "nrows": 24479, "cells": 829200000,
+        "bboxDeg": {
+          "west": 142.9167,
+          "south": -57.2417,
+          "east": -75.9375,
+          "north": 44.7542
+        },
+        "ncols": 33875,
+        "nrows": 24479,
+        "cells": 829200000,
         "notes": "Crosses the antimeridian."
       },
       {
         "label": "Pacific basin (narrower)",
-        "bboxDeg": { "west": 144.1042, "south": -51.1417, "east": -108.4250, "north": 42.6250 },
-        "ncols": 25793, "nrows": 22504, "cells": 580400000,
+        "bboxDeg": {
+          "west": 144.1042,
+          "south": -51.1417,
+          "east": -108.425,
+          "north": 42.625
+        },
+        "ncols": 25793,
+        "nrows": 22504,
+        "cells": 580400000,
         "notes": "Crosses the antimeridian."
       },
       {
         "label": "North Atlantic",
-        "bboxDeg": { "west": -74.2917, "south": 5.1583, "east": -14.6500, "north": 42.1375 },
-        "ncols": 14314, "nrows": 8875, "cells": 127000000,
+        "bboxDeg": {
+          "west": -74.2917,
+          "south": 5.1583,
+          "east": -14.65,
+          "north": 42.1375
+        },
+        "ncols": 14314,
+        "nrows": 8875,
+        "cells": 127000000,
         "notes": "Covers the Mid-Atlantic Ridge — a strong atlas candidate at tiled resolution."
       }
     ]

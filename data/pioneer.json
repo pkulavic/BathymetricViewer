@@ -1,11 +1,28 @@
 {
-  "source": "pioneer.asc",
-  "ncols": 632,
-  "nrows": 732,
-  "projection": null,
-  "cellSizeM": null,
-  "note": "No georeference in the source; drawn with an assumed cell size.",
-  "NODATA_value": 0.0,
+  "projection": "+proj=tmerc +lat_0=37.350128 +lon_0=-123.425354 +k=1 +x_0=0 +y_0=0 +datum=WGS84 +units=m +no_defs",
+  "cellSizeM": 49,
+  "originM": {
+    "x": -37820.706,
+    "y": 38929.667
+  },
+  "sourceCellSizeM": {
+    "eastWest": 48.7,
+    "northSouth": 48.5
+  },
+  "bboxDeg": {
+    "west": -123.85024971220092,
+    "south": 37.000137202393304,
+    "east": -123.0004582956116,
+    "north": 37.70011963824525
+  },
+  "source": {
+    "type": "gmrt",
+    "minResolutionM": 25
+  },
+  "credit": "gmrt",
+  "ncols": 1545,
+  "nrows": 1587,
+  "NODATA_value": -32767.0,
   "encoding": "elevation_m = (R << 8 | G) - 32768; row 0 is north",
-  "checksum": 14001079141
+  "checksum": 74013084888
 }

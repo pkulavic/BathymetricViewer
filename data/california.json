@@ -1,9 +1,6 @@
 {
-  "source": "california.asc",
-  "ncols": 1944,
-  "nrows": 3088,
   "projection": "+proj=tmerc +lat_0=36.614583 +lon_0=-121.795833 +k=1 +x_0=0 +y_0=0 +datum=WGS84 +units=m +no_defs",
-  "cellSizeM": 415,
+  "cellSizeM": 419,
   "originM": {
     "x": -403390.058,
     "y": 645395.408
@@ -12,19 +9,20 @@
     "eastWest": 372.7,
     "northSouth": 462.4
   },
-  "sourceGrid": {
-    "crs": "EPSG:4326",
-    "bboxDeg": {
-      "west": -126.0125,
-      "south": 30.879166666667,
-      "east": -117.579166665992,
-      "north": 42.350000000918
-    },
-    "cellSizeDeg": 0.004166666667,
-    "ncols": 2024,
-    "nrows": 2753
+  "bboxDeg": {
+    "west": -126.0125,
+    "south": 30.879166666667004,
+    "east": -117.579166665992,
+    "north": 42.350000000918
   },
+  "source": {
+    "file": "california.asc",
+    "crs": "EPSG:4326",
+    "cellSizeDeg": 0.004166666667
+  },
+  "ncols": 1926,
+  "nrows": 3059,
   "NODATA_value": -32767.0,
   "encoding": "elevation_m = (R << 8 | G) - 32768; row 0 is north",
-  "checksum": 175303294963
+  "checksum": 171974337168
 }

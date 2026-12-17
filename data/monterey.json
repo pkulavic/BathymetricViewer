@@ -1,0 +1,28 @@
+{
+  "projection": "+proj=tmerc +lat_0=36.650216 +lon_0=-122.175110 +k=1 +x_0=0 +y_0=0 +datum=WGS84 +units=m +no_defs",
+  "cellSizeM": 49,
+  "originM": {
+    "x": -38164.49,
+    "y": 38916.849
+  },
+  "sourceCellSizeM": {
+    "eastWest": 49.2,
+    "northSouth": 48.9
+  },
+  "bboxDeg": {
+    "west": -122.60000557123229,
+    "south": 36.300293256133955,
+    "east": -121.75021380047465,
+    "north": 37.0001387030121
+  },
+  "source": {
+    "type": "gmrt",
+    "minResolutionM": 25
+  },
+  "credit": "gmrt",
+  "ncols": 1558,
+  "nrows": 1587,
+  "NODATA_value": -32767.0,
+  "encoding": "elevation_m = (R << 8 | G) - 32768; row 0 is north",
+  "checksum": 78278532959
+}

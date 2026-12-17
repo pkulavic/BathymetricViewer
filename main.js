@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { MapControls } from "three/examples/jsm/controls/MapControls.js";
 import { loadGrid } from "./load_data.js";
 import { buildTerrain, createTerrainMaterial, setTerrainBounds, DEFAULT_EXAGGERATION } from "./terrain.js";
-import { PLACES } from "./places.js";
+import { PLACES, DEFAULT_PLACE_ID } from "./places.js";
 import { initUI } from "./ui.js";
 
 const { degToRad } = THREE.MathUtils;
@@ -423,7 +423,7 @@ async function showPlace(place) {
 
   let result;
   try {
-    result = await loadGrid(place.grid, { signal });
+    result = await loadGrid(`data/${place.id}`, { signal });
     if (signal.aborted) return;
     // Let the browser paint the loading state before the synchronous build.
     await nextFrame();
@@ -480,7 +480,7 @@ function setExaggeration(value) {
 
 function placeFromHash() {
   const id = decodeURIComponent(location.hash.slice(1));
-  return PLACES.find((p) => p.id === id) || PLACES[0];
+  return PLACES.find((p) => p.id === id) || PLACES.find((p) => p.id === DEFAULT_PLACE_ID);
 }
 
 const ui = initUI({

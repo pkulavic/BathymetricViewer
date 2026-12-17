@@ -174,14 +174,38 @@ function validMask(heights, nodata) {
 function gridStats(heights, valid) {
   let min = Infinity;
   let max = -Infinity;
+  let count = 0;
   for (let k = 0; k < heights.length; k++) {
     if (valid && !valid[k]) continue;
     const e = heights[k];
     if (e < min) min = e;
     if (e > max) max = e;
+    count++;
   }
-  // The ocean ramp spans sea level to the deepest real cell.
-  return { min, max, maxDepth: Math.max(1, -min) };
+  return { min, max, maxDepth: robustMaxDepth(heights, valid, min, count) };
+}
+
+// The bottom of the ocean color ramp: the depth that only 1 cell in 10,000
+// is deeper than. Using the single deepest cell let isolated one-cell spikes
+// (California has 5 cells deeper than 5,100 m) set every color in the grid.
+// Real deep features (a trench floor) cover far more cells than that.
+const DEPTH_QUANTILE = 1e-4;
+function robustMaxDepth(heights, valid, min, count) {
+  if (min >= 0) return 1;
+  const BIN_M = 5;
+  const bins = new Uint32Array(Math.ceil(-min / BIN_M) + 1);
+  for (let k = 0; k < heights.length; k++) {
+    if (valid && !valid[k]) continue;
+    const e = heights[k];
+    if (e < 0) bins[Math.floor(-e / BIN_M)]++;
+  }
+  const allowed = count * DEPTH_QUANTILE;
+  let deeper = 0;
+  for (let b = bins.length - 1; b > 0; b--) {
+    deeper += bins[b];
+    if (deeper > allowed) return Math.max(1, b * BIN_M);
+  }
+  return 1;
 }
 
 // Give each NODATA cell the value of its nearest real cell (breadth-first

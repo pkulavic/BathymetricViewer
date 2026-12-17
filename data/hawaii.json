@@ -1,7 +1,4 @@
 {
-  "source": "hawaii.asc",
-  "ncols": 1636,
-  "nrows": 1085,
   "projection": "+proj=tmerc +lat_0=20.445833 +lon_0=-157.427083 +k=1 +x_0=0 +y_0=0 +datum=WGS84 +units=m +no_defs",
   "cellSizeM": 448,
   "originM": {
@@ -12,18 +9,19 @@
     "eastWest": 434.8,
     "northSouth": 461.3
   },
-  "sourceGrid": {
-    "crs": "EPSG:4326",
-    "bboxDeg": {
-      "west": -160.891666666667,
-      "south": 18.270833333333,
-      "east": -153.96249999944598,
-      "north": 22.620833333681002
-    },
-    "cellSizeDeg": 0.004166666667,
-    "ncols": 1663,
-    "nrows": 1044
+  "bboxDeg": {
+    "west": -160.891666666667,
+    "south": 18.270833333333,
+    "east": -153.96249999944598,
+    "north": 22.620833333681002
   },
+  "source": {
+    "file": "hawaii.asc",
+    "crs": "EPSG:4326",
+    "cellSizeDeg": 0.004166666667
+  },
+  "ncols": 1636,
+  "nrows": 1085,
   "NODATA_value": -32767.0,
   "encoding": "elevation_m = (R << 8 | G) - 32768; row 0 is north",
   "checksum": 50262263347

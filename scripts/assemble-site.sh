@@ -9,7 +9,10 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 SITE=_site
-GRIDS=(hawaii california pioneer)
+# Every place in places.js. Hawaii and California also ship their source .asc
+# as a fallback (see load_data.js); the rest exist only as heightmaps.
+GRIDS=(hawaii california pioneer wallace banda kawio mariana tonga zealandia monterey gibraltar)
+ASC_GRIDS=(hawaii california)
 
 rm -rf "$SITE"
 mkdir -p "$SITE/data"
@@ -18,13 +21,15 @@ cp index.html styles.css loading.gif "$SITE/"
 cp -r dist "$SITE/"
 
 cp data/sources.json "$SITE/data/"
-# Each grid ships as a compact heightmap (.webp + .json header) plus the .asc
-# it was made from, which the viewer falls back to if a browser can't decode
-# the WebP exactly. Regenerate with python_scripts/asc_to_webp.py.
+# Each place ships as a compact heightmap (.webp + .json header), built by
+# python_scripts/build_atlas.py or asc_to_webp.py.
 for grid in "${GRIDS[@]}"; do
-  for ext in webp json asc; do
+  for ext in webp json; do
     cp "data/$grid.$ext" "$SITE/data/$grid.$ext"
   done
+done
+for grid in "${ASC_GRIDS[@]}"; do
+  cp "data/$grid.asc" "$SITE/data/$grid.asc"
 done
 
 # The bundle is the one thing whose absence silently yields a blank page.
