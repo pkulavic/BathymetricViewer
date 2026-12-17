@@ -29,3 +29,7 @@ playwright-report/
 
 # Downloaded source grids for build_atlas.py (re-fetchable)
 data/raw/
+
+# Python bytecode
+__pycache__/
+*.pyc
