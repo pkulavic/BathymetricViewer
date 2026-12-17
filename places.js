@@ -1,6 +1,8 @@
 // The atlas: one entry per place. The picker (grouped by region), the URL hash
 // and the info panel are all driven from this list. `id` is what appears in
 // the URL (#hawaii) and names the data files (data/<id>.webp + .json).
+// Optional `exaggeration` is the vertical exaggeration a place opens at
+// (default 8x).
 //
 // Data for most places is built by python_scripts/build_atlas.py from
 // python_scripts/atlas.json; Hawaii and California by asc_to_webp.py.
@@ -27,6 +29,14 @@ const BOEM = {
     "Deepwater Bathymetry Grid from 3D Seismic (40 ft grid, shown here at ~60 m). " +
     "Public domain.",
   url: "https://www.boem.gov/Gulf-of-Mexico-Deepwater-Bathymetry/",
+};
+
+const CUDEM = {
+  short: "Data: NOAA CUDEM (~3 m)",
+  full:
+    "Topography and bathymetry: NOAA NCEI Continuously Updated Digital Elevation " +
+    "Model (CUDEM), 1/9 arc-second (~3 m) tiles, shown here at 12 m. Public domain.",
+  url: "https://coast.noaa.gov/htdata/raster2/elevation/NCEI_ninth_Topobathy_2014_8483/",
 };
 
 const GMRT_AND_HUNGA_SURVEY = {
@@ -83,6 +93,7 @@ export const PLACES = [
   // ---- Pacific ----
   {
     id: "mariana",
+    exaggeration: 4,
     region: "Pacific",
     title: "Mariana Trench",
     credit: GMRT,
@@ -95,6 +106,7 @@ export const PLACES = [
   },
   {
     id: "tonga",
+    exaggeration: 4,
     region: "Pacific",
     title: "Tonga Trench",
     credit: GMRT,
@@ -108,6 +120,7 @@ export const PLACES = [
   },
   {
     id: "hunga",
+    exaggeration: 3,
     region: "Pacific",
     title: "Hunga volcano (after 2022)",
     credit: GMRT_AND_HUNGA_SURVEY,
@@ -169,7 +182,21 @@ export const PLACES = [
       "plates meet.",
   },
   {
+    id: "sfbay",
+    exaggeration: 3,
+    region: "California",
+    title: "San Francisco Bay",
+    credit: CUDEM,
+    blurb:
+      "Most of the bay is only a few meters deep, but at the Golden Gate the " +
+      "tide squeezes through a gap about 1.6 km wide and has scoured a channel " +
+      "more than 100 m deep under the bridge. Just outside, the ebb tide has " +
+      "built a huge horseshoe-shaped sandbar, the San Francisco Bar. Mount " +
+      "Tamalpais rises 785 m to the north.",
+  },
+  {
     id: "monterey",
+    exaggeration: 4,
     region: "California",
     title: "Monterey Canyon",
     credit: GMRT,

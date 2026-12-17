@@ -224,8 +224,20 @@ export function initUI({ onPlaceSelected, onHome, onNorthUp, exaggeration, sun, 
     }, 400);
   }
 
+  // Set a tool's value from code (e.g. a place's default exaggeration),
+  // updating the slider if that tool is showing.
+  function setToolValue(id, value) {
+    const tool = tools.find((t) => t.id === id);
+    tool.value = value;
+    if (tool === activeTool) {
+      range.value = tool.toSlider(value);
+      output.textContent = tool.format(value);
+    }
+  }
+
   return {
     setPlace,
+    setToolValue,
     setLoading,
     setError,
     setReady,

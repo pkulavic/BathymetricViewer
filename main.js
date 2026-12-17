@@ -419,6 +419,11 @@ async function showPlace(place) {
   // both at once is what runs out of memory.
   removeTerrain();
   ui.setPlace(place);
+  // Each place opens at its own vertical exaggeration: 8x flatters a 6 km
+  // ocean basin but turns the hills around a 100 m-deep bay into spikes.
+  const exaggeration = place.exaggeration ?? DEFAULT_EXAGGERATION;
+  setExaggeration(exaggeration);
+  ui.setToolValue("relief", exaggeration);
   ui.setLoading(`Loading ${place.title}…`);
 
   let result;

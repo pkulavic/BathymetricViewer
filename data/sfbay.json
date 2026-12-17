@@ -1,0 +1,33 @@
+{
+  "projection": "+proj=tmerc +lat_0=37.825001 +lon_0=-122.424991 +k=1 +x_0=0 +y_0=0 +datum=WGS84 +units=m +no_defs",
+  "cellSizeM": 12,
+  "originM": {
+    "x": -15433.885,
+    "y": 13888.63
+  },
+  "sourceCellSizeM": {
+    "eastWest": 4.7,
+    "northSouth": 6.0
+  },
+  "bboxDeg": {
+    "west": -122.6,
+    "south": 37.70000184707913,
+    "east": -122.24998109917652,
+    "north": 37.95
+  },
+  "source": {
+    "type": "tiles",
+    "urls": [
+      "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/dem/NCEI_ninth_Topobathy_2014_8483/CA/ncei19_n38x00_w122x75_2022v1.tif",
+      "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/dem/NCEI_ninth_Topobathy_2014_8483/CA/ncei19_n38x00_w122x50_2022v1.tif",
+      "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/dem/NCEI_ninth_Topobathy_2014_8483/CA/ncei19_n37x75_w122x75_2022v1.tif",
+      "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/dem/NCEI_ninth_Topobathy_2014_8483/CA/ncei19_n37x75_w122x50_2022v1.tif"
+    ]
+  },
+  "credit": "cudem",
+  "ncols": 2573,
+  "nrows": 2314,
+  "NODATA_value": -32767.0,
+  "encoding": "elevation_m = (R << 8 | G) - 32768; row 0 is north",
+  "checksum": 194727657401
+}

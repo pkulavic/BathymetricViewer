@@ -185,7 +185,7 @@ test.describe("phone, portrait", () => {
 test.describe("relief slider", () => {
   test.use({ ...IPHONE, deviceScaleFactor: 1 });
 
-  test("changes vertical exaggeration live and keeps it across places", async ({ page }) => {
+  test("changes vertical exaggeration live; each place opens at its own", async ({ page }) => {
     await open(page, "#hawaii", { skipHint: true });
     const range = page.locator("#tool-range");
     const value = page.locator("#tool-value");
@@ -212,10 +212,15 @@ test.describe("relief slider", () => {
     await range.fill("500"); // log scale midpoint: sqrt(20)
     expect(await ve()).toBeCloseTo(Math.sqrt(20), 2);
 
+    // Each place opens at its own exaggeration (default 8x; SF Bay 3x).
+    await page.locator("#dataset-selector").selectOption("sfbay");
+    await waitReady(page);
+    expect(await ve(), "SF Bay opens at its own default").toBe(3);
+    await expect(value).toHaveText("3.0×");
     await page.locator("#dataset-selector").selectOption("pioneer");
     await waitReady(page);
-    expect(await ve(), "kept across places").toBeCloseTo(Math.sqrt(20), 2);
-    await expect(value).toHaveText("4.5×");
+    expect(await ve(), "back to the 8x default").toBe(8);
+    await expect(value).toHaveText("8.0×");
 
     const b = await chromeBoxes(page);
     expect(overlaps(b["map-buttons"], b.panel), "taller panel still clears the map buttons").toBe(false);

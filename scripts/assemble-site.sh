@@ -11,7 +11,7 @@ cd "$(dirname "$0")/.."
 SITE=_site
 # Every place in places.js. Hawaii and California also ship their source .asc
 # as a fallback (see load_data.js); the rest exist only as heightmaps.
-GRIDS=(hawaii california pioneer wallace banda kawio mariana tonga hunga zealandia reef monterey gibraltar gulf)
+GRIDS=(hawaii california sfbay pioneer wallace banda kawio mariana tonga hunga zealandia reef monterey gibraltar gulf)
 ASC_GRIDS=(hawaii california)
 
 rm -rf "$SITE"

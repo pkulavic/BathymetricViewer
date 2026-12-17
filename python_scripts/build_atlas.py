@@ -16,6 +16,8 @@ Source types:
   ncss     A NetCDF Subset Service (THREDDS) URL template returning NetCDF.
   files    Several files fetched side by side (e.g. a .tif and its .tfw world
            file); the first is the grid. Each is {"url", "name"}.
+  tiles    Several GeoTIFF tiles ("urls") mosaicked over the bbox, averaged
+           down to roughly half the final cell size while merging.
 
 A place may also list "overlays": more sources (same schema) resampled onto
 the finished grid and written over it wherever they have data, e.g. a 10 m
@@ -95,6 +97,8 @@ def fetch(place, src=None):
                                     fout.write(chunk)
             return member
         return path
+    if kind == "tiles":
+        return [download(u, RAW / place["id"] / Path(urllib.parse.urlparse(u).path).name) for u in src["urls"]]
     if kind == "files":
         paths = [download(f["url"], RAW / place["id"] / f["name"]) for f in src["files"]]
         return paths[0]
@@ -112,6 +116,8 @@ def read_cropped(path, place, src_opts=None):
     from rasterio.windows import from_bounds
 
     src_opts = src_opts or place["source"]
+    if isinstance(path, list):
+        return read_mosaic(path, place, src_opts)
     with rasterio.open(path) as ds:
         crs = ds.crs or src_opts.get("crs", "EPSG:4326")
         bounds = transform_bounds("EPSG:4326", crs, *place["bbox"])
@@ -149,6 +155,29 @@ def read_cropped(path, place, src_opts=None):
         if bad.any():
             print(f"  refilling {int(bad.sum())} cells above {place['landMaxM']} m")
             data = fill_bad_cells(data, bad)
+    return data, transform, crs
+
+
+def read_mosaic(paths, place, src_opts):
+    """Mosaic tiles over the bbox, averaging to ~half the final cell size."""
+    import rasterio
+    from rasterio.enums import Resampling
+    from rasterio.merge import merge
+    from rasterio.warp import transform_bounds
+
+    datasets = [rasterio.open(p) for p in paths]
+    try:
+        crs = datasets[0].crs
+        bounds = transform_bounds("EPSG:4326", crs, *place["bbox"])
+        cell_m = approx_cell_m(place["bbox"], place.get("maxCells", DEFAULT_MAX_CELLS)) / 2
+        res_deg = cell_m / 111_000 if crs.is_geographic else cell_m
+        data, transform = merge(datasets, bounds=bounds, res=res_deg, nodata=np.nan,
+                                dtype="float64", resampling=Resampling.average)
+    finally:
+        for ds in datasets:
+            ds.close()
+    data = data[0]
+    data *= src_opts.get("zScale", 1)
     return data, transform, crs
 
 

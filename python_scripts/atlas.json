@@ -8,7 +8,8 @@
   "credits": {
     "gmrt": "Ryan, W.B.F. et al. (2009), Global Multi-Resolution Topography synthesis, Geochem. Geophys. Geosyst., 10, Q03014, doi:10.1029/2008GC002332. GMRT, CC BY 4.0.",
     "hunga": "Rib\u00f3, M. & Cronin, S.J. (2023), Hunga Volcano seafloor bathymetry, Auckland University of Technology, doi:10.24135/10292/21724. CC BY 4.0.",
-    "boem": "Bureau of Ocean Energy Management (2016), Northern Gulf of Mexico Deepwater Bathymetry Grid from 3D Seismic. Public domain."
+    "boem": "Bureau of Ocean Energy Management (2016), Northern Gulf of Mexico Deepwater Bathymetry Grid from 3D Seismic. Public domain.",
+    "cudem": "NOAA NCEI (2022), Continuously Updated Digital Elevation Model (CUDEM), 1/9 arc-second topobathymetric tiles. Public domain."
   },
   "places": [
     {
@@ -205,6 +206,25 @@
         ]
       },
       "credit": "boem"
+    },
+    {
+      "id": "sfbay",
+      "bbox": [
+        -122.6,
+        37.7,
+        -122.25,
+        37.95
+      ],
+      "source": {
+        "type": "tiles",
+        "urls": [
+          "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/dem/NCEI_ninth_Topobathy_2014_8483/CA/ncei19_n38x00_w122x75_2022v1.tif",
+          "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/dem/NCEI_ninth_Topobathy_2014_8483/CA/ncei19_n38x00_w122x50_2022v1.tif",
+          "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/dem/NCEI_ninth_Topobathy_2014_8483/CA/ncei19_n37x75_w122x75_2022v1.tif",
+          "https://noaa-nos-coastal-lidar-pds.s3.amazonaws.com/dem/NCEI_ninth_Topobathy_2014_8483/CA/ncei19_n37x75_w122x50_2022v1.tif"
+        ]
+      },
+      "credit": "cudem"
     }
   ]
 }
