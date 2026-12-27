@@ -245,6 +245,14 @@ export function initUI({ onPlaceSelected, onHome, onNorthUp, onToggleDepths, exa
     }
   }
 
+  // Show or hide a tool's tab (the Sea tool makes no sense inland). If the
+  // hidden tool was showing, fall back to the first tool.
+  function setToolAvailable(id, available) {
+    const tool = tools.find((t) => t.id === id);
+    tool.tab.hidden = !available;
+    if (!available && tool === activeTool) selectTool(tools[0]);
+  }
+
   // Re-render a tool's value label (e.g. after the units change).
   function refreshTool(id) {
     const tool = tools.find((t) => t.id === id);
@@ -255,6 +263,7 @@ export function initUI({ onPlaceSelected, onHome, onNorthUp, onToggleDepths, exa
     setPlace,
     setToolValue,
     refreshTool,
+    setToolAvailable,
     setDepthsPressed,
     setLoading,
     setError,

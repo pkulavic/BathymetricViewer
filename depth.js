@@ -10,9 +10,10 @@
 // are drawn as pooled DOM elements keyed by grid cell (so they don't flicker).
 import * as THREE from "three";
 import { COLORMAP } from "./colormap.js";
-import { formatNumber, formatLength, getUnits, niceStep, onUnitsChange, setUnits, toDisplay, toMeters } from "./units.js";
+import { formatNumber, formatLength, formatSigned, getUnits, niceStep, onUnitsChange, setUnits, toDisplay, toMeters } from "./units.js";
+import { landColor } from "./terrain.js";
 
-const LABEL_SPACING_PX = 120; // target screen distance between labels
+const LABEL_SPACING_PX = 85; // target screen distance between labels
 const MAX_LABELS = 45;
 const OCCLUSION_STEPS = 20;
 
@@ -29,7 +30,14 @@ export function createDepthOverlay({ camera, getExaggeration, getColorCurve, onC
   let enabled = false;
   let sampler = null;
   let maxDepth = 1;
+  // Inland places (no ocean): elevations instead of depths throughout.
+  let inland = false;
+  let minElevation = 0;
+  let maxElevation = 1;
+  const title = legend.querySelector(".legend-title");
   const pool = new Map(); // grid key -> element
+  // Why candidates were dropped in the last update (for debugging/tests).
+  let lastStats = {};
   let deepestEl = null;
 
   // ---- units ----
@@ -40,9 +48,10 @@ export function createDepthOverlay({ camera, getExaggeration, getColorCurve, onC
     onChange();
   });
 
-  // ---- contour interval: ~12 lines over the depth range, in round display units ----
+  // ---- contour interval: ~8 lines over the range, in round display units ----
   function contourInterval() {
-    const stepDisplay = niceStep(toDisplay(maxDepth) / 12);
+    const range = inland ? maxElevation - minElevation : maxDepth;
+    const stepDisplay = niceStep(toDisplay(range) / 8);
     const stepMeters = toMeters(stepDisplay);
     const lead = stepDisplay / 10 ** Math.floor(Math.log10(stepDisplay));
     // Index lines on round numbers: 100 -> 500, 200 -> 1000, 500 -> 1000.
@@ -65,22 +74,41 @@ export function createDepthOverlay({ camera, getExaggeration, getColorCurve, onC
     const units = getUnits();
     for (const b of unitButtons) b.setAttribute("aria-pressed", String(b.dataset.unit === units.id));
 
-    const { depthCurve, shallowEnd } = getColorCurve();
+    title.textContent = inland ? "Elevation" : "Depth";
     const stops = [];
-    for (let s = 0; s <= 16; s++) {
-      const d = s / 16; // fraction of maxDepth
-      const [r, g, b] = rampColor(shallowEnd * (1 - Math.pow(d, depthCurve)));
-      stops.push(`rgb(${r} ${g} ${b}) ${(d * 100).toFixed(1)}%`);
+    if (inland) {
+      // Land ramp from the lowest to the highest point, low on the left.
+      for (let s = 0; s <= 16; s++) {
+        const e = minElevation + (s / 16) * (maxElevation - minElevation);
+        let [r, g, b] = landColor(Math.max(e, 0)).map((c) => c * 255);
+        if (e < 0) {
+          // Same salt-flat tint as the shader.
+          const t = Math.min(1, Math.max(0, 0.35 - e / 60));
+          [r, g, b] = [r + (232 - r) * t, g + (222 - g) * t, b + (196 - b) * t];
+        }
+        stops.push(`rgb(${Math.round(r)} ${Math.round(g)} ${Math.round(b)}) ${((s / 16) * 100).toFixed(1)}%`);
+      }
+    } else {
+      const { depthCurve, shallowEnd } = getColorCurve();
+      for (let s = 0; s <= 16; s++) {
+        const d = s / 16; // fraction of maxDepth
+        const [r, g, b] = rampColor(shallowEnd * (1 - Math.pow(d, depthCurve)));
+        stops.push(`rgb(${r} ${g} ${b}) ${(d * 100).toFixed(1)}%`);
+      }
     }
     bar.style.background = `linear-gradient(to right, ${stops.join(", ")})`;
 
-    const maxDisplay = toDisplay(maxDepth);
-    const tickStep = niceStep(maxDisplay / 3);
+    // Ticks: depths 0..max, or elevations min..max (including 0 m when the
+    // range crosses sea level).
+    const lo = inland ? toDisplay(minElevation) : 0;
+    const hi = inland ? toDisplay(maxElevation) : toDisplay(maxDepth);
+    const tickStep = niceStep((hi - lo) / 3);
     ticks.textContent = "";
-    for (let v = 0; v <= maxDisplay + 1e-6; v += tickStep) {
+    for (let v = Math.ceil(lo / tickStep) * tickStep; v <= hi + 1e-6; v += tickStep) {
       const tick = document.createElement("span");
-      tick.style.left = `${(v / maxDisplay) * 100}%`;
-      tick.textContent = formatNumber(toMeters(v));
+      tick.style.left = `${((v - lo) / (hi - lo)) * 100}%`;
+      const value = Math.abs(v) < 1e-9 ? 0 : v; // no "−0"
+      tick.textContent = inland ? formatSignedNumber(toMeters(value)) : formatNumber(toMeters(value));
       ticks.appendChild(tick);
     }
     const { stepDisplay } = contourInterval();
@@ -112,9 +140,16 @@ export function createDepthOverlay({ camera, getExaggeration, getColorCurve, onC
     return { sx: (v3.x * 0.5 + 0.5) * width, sy: (-v3.y * 0.5 + 0.5) * height };
   }
 
+  // "−86", "1,234": an elevation without the unit.
+  function formatSignedNumber(meters) {
+    const v = Math.round(toDisplay(meters));
+    return v < 0 ? `−${formatNumber(-meters)}` : formatNumber(meters);
+  }
+
   function textFor(meters) {
-    // Depths are shown as positive numbers (as on charts); land heights get
-    // a small triangle.
+    // Inland: elevations, signed. Otherwise depths as positive numbers (as on
+    // charts), with land heights marked by a small triangle.
+    if (inland) return formatSignedNumber(meters);
     return meters <= 0 ? formatNumber(-meters) : `▴${formatNumber(meters)}`;
   }
 
@@ -129,7 +164,7 @@ export function createDepthOverlay({ camera, getExaggeration, getColorCurve, onC
     if (el.dataset.meters !== String(meters)) {
       el.dataset.meters = String(meters);
       el.textContent = textFor(meters);
-      el.classList.toggle("land", meters > 0);
+      el.classList.toggle("land", inland || meters > 0);
     }
     el.style.transform = `translate(${sx.toFixed(1)}px, ${sy.toFixed(1)}px)`;
     kept.add(key);
@@ -142,7 +177,7 @@ export function createDepthOverlay({ camera, getExaggeration, getColorCurve, onC
 
     // Spacing in world meters for ~LABEL_SPACING_PX at the orbit target.
     const worldPerPx = (2 * distance * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2)) / height;
-    const spacing = niceStep(worldPerPx * LABEL_SPACING_PX * 1.4);
+    const spacing = niceStep(worldPerPx * LABEL_SPACING_PX);
 
     // Candidate grid around the orbit target.
     const reach = distance * 3;
@@ -154,7 +189,6 @@ export function createDepthOverlay({ camera, getExaggeration, getColorCurve, onC
     const j1 = Math.min(Math.floor(sampler.width / spacing), Math.floor((cx + reach) / spacing));
 
     const candidates = [];
-    const margin = 30;
     for (let i = i0; i <= i1; i++) {
       for (let j = j0; j <= j1; j++) {
         const x = j * spacing;
@@ -162,7 +196,9 @@ export function createDepthOverlay({ camera, getExaggeration, getColorCurve, onC
         const h = sampler.heightAt(x, z);
         if (Number.isNaN(h)) continue;
         const p = project(x, h * ve, z, width, height);
-        if (!p || p.sx < -margin || p.sy < -margin || p.sx > width + margin || p.sy > height + margin) continue;
+        // Whole label on screen (it sits above its point, ~18 px tall).
+        const halfW = (textFor(h).length * 7.5 + 8) / 2;
+        if (!p || p.sx < halfW + 2 || p.sx > width - halfW - 2 || p.sy < 20 || p.sy > height - 2) continue;
         const d2 = (x - camPos.x) ** 2 + (h * ve - camPos.y) ** 2 + (z - camPos.z) ** 2;
         candidates.push({ key: `${spacing}:${i}:${j}`, x, z, h, ...p, d2 });
       }
@@ -170,6 +206,7 @@ export function createDepthOverlay({ camera, getExaggeration, getColorCurve, onC
     candidates.sort((a, b) => a.d2 - b.d2);
 
     const kept = new Set();
+    const stats = { candidates: candidates.length, crowded: 0, underControls: 0, hidden: 0 };
     // Keep labels out from under the controls (panel, legend, buttons, top
     // bar): seen at their edges, they look like clutter.
     const blocked = [...document.querySelectorAll("#topbar, #panel, #depth-legend, #map-buttons")]
@@ -184,7 +221,13 @@ export function createDepthOverlay({ camera, getExaggeration, getColorCurve, onC
     // The deepest point first: it always gets its place if visible.
     const deep = sampler.deepest;
     let deepVisible = false;
-    if (deep) {
+    // A deepest (or lowest) cell on the grid's edge is just where the map was
+    // cut, not a real deepest point: no marker then.
+    const edge = 0.02;
+    const atEdge = deep &&
+      (deep.x < sampler.width * edge || deep.x > sampler.width * (1 - edge) ||
+       deep.z < sampler.depth * edge || deep.z > sampler.depth * (1 - edge));
+    if (deep && !atEdge) {
       const p = project(deep.x, deep.height * ve, deep.z, width, height);
       if (p && p.sx > 0 && p.sy > 0 && p.sx < width && p.sy < height && !underControls(p.sx, p.sy - 10, 150) &&
           !occluded(deep.x, deep.height * ve, deep.z, ve)) {
@@ -194,7 +237,7 @@ export function createDepthOverlay({ camera, getExaggeration, getColorCurve, onC
           deepestEl.className = "sounding deepest";
           layer.appendChild(deepestEl);
         }
-        deepestEl.textContent = `Deepest ${formatLength(-deep.height)}`;
+        deepestEl.textContent = inland ? `Lowest point ${formatSigned(deep.height)}` : `Deepest ${formatLength(-deep.height)}`;
         deepestEl.style.transform = `translate(${p.sx.toFixed(1)}px, ${p.sy.toFixed(1)}px)`;
         boxes.push({ sx: p.sx, sy: p.sy - 14, w: 150 });
       }
@@ -204,11 +247,13 @@ export function createDepthOverlay({ camera, getExaggeration, getColorCurve, onC
     for (const c of candidates) {
       if (kept.size >= MAX_LABELS) break;
       const w = textFor(c.h).length * 7.5 + 8;
-      if (overlaps(c.sx, c.sy, w) || underControls(c.sx, c.sy, w)) continue;
-      if (occluded(c.x, c.h * ve, c.z, ve)) continue;
+      if (overlaps(c.sx, c.sy, w)) { stats.crowded++; continue; }
+      if (underControls(c.sx, c.sy, w)) { stats.underControls++; continue; }
+      if (occluded(c.x, c.h * ve, c.z, ve)) { stats.hidden++; continue; }
       boxes.push({ sx: c.sx, sy: c.sy, w });
       placeLabel(c.key, c.sx, c.sy, c.h, kept);
     }
+    lastStats = { ...stats, shown: kept.size, spacing };
     for (const [key, el] of pool) {
       if (!kept.has(key)) {
         el.remove();
@@ -224,9 +269,12 @@ export function createDepthOverlay({ camera, getExaggeration, getColorCurve, onC
   }
 
   return {
-    setTerrain(newSampler, newMaxDepth) {
+    setTerrain(newSampler, stats, options = {}) {
       sampler = newSampler;
-      maxDepth = newMaxDepth;
+      maxDepth = stats.maxDepth;
+      minElevation = stats.min;
+      maxElevation = stats.max;
+      inland = Boolean(options.inland);
       clear();
       refreshLegend();
     },
@@ -247,5 +295,6 @@ export function createDepthOverlay({ camera, getExaggeration, getColorCurve, onC
     contourInterval,
     update,
     labelCount: () => pool.size + (deepestEl && !deepestEl.hidden ? 1 : 0),
+    stats: () => lastStats,
   };
 }

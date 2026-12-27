@@ -421,6 +421,11 @@ async function showPlace(place) {
   // both at once is what runs out of memory.
   removeTerrain();
   ui.setPlace(place);
+  // Inland places have no ocean: no Sea tool, and a sea-level line instead
+  // of a coastline.
+  terrainUniforms.inland.value = place.inland ? 1 : 0;
+  ui.setToolAvailable("sea", !place.inland);
+  applyCoastline();
   // Each place opens at its own vertical exaggeration: 8x flatters a 6 km
   // ocean basin but turns the hills around a 100 m-deep bay into spikes.
   const exaggeration = place.exaggeration ?? DEFAULT_EXAGGERATION;
@@ -450,7 +455,7 @@ async function showPlace(place) {
   terrainUniforms.heightTexel.value.set(1 / result.header.ncols, 1 / result.header.nrows);
   terrainUniforms.maxDepth.value = terrain.stats.maxDepth;
   terrainStats = terrain.stats;
-  depthOverlay.setTerrain(terrain.sampler, terrain.stats.maxDepth);
+  depthOverlay.setTerrain(terrain.sampler, terrain.stats, { inland: Boolean(place.inland) });
   applyContours();
   terrainMesh = new THREE.Mesh(terrain.geometry, material);
   scene.add(terrainMesh);
@@ -492,8 +497,15 @@ function setExaggeration(value) {
 // only when it differs from today's, where it marks something new.
 function setSeaLevel(value) {
   terrainUniforms.seaLevel.value = value;
-  terrainUniforms.coastline.value = Math.abs(value) >= 0.5 ? 0.55 : 0;
+  applyCoastline();
   requestRender();
+}
+
+// The coastline is drawn where it says something new: a moved sea level, or
+// inland, the outline of dry land below sea level.
+function applyCoastline() {
+  const inland = terrainUniforms.inland.value > 0.5;
+  terrainUniforms.coastline.value = inland ? 0.7 : Math.abs(terrainUniforms.seaLevel.value) >= 0.5 ? 0.55 : 0;
 }
 
 // ---- depth overlay: labels, deepest point, legend and contour lines ----
@@ -631,6 +643,7 @@ window.__bathy = {
     return { x: size.x, z: size.z };
   },
   sun: () => ({ ...sunState }),
+  depthStats: () => depthOverlay.stats(),
   depthLabels: () =>
     [...document.querySelectorAll("#depth-labels .sounding:not([hidden])")].map((el) => el.textContent),
   setSun,

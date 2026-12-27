@@ -2,7 +2,8 @@
 // and the info panel are all driven from this list. `id` is what appears in
 // the URL (#hawaii) and names the data files (data/<id>.webp + .json).
 // Optional `exaggeration` is the vertical exaggeration a place opens at
-// (default 8x).
+// (default 8x). `inland: true` marks a place with no ocean (Death Valley):
+// ground below sea level is dry land, and the overlay shows elevations.
 //
 // Data for most places is built by python_scripts/build_atlas.py from
 // python_scripts/atlas.json; Hawaii and California by asc_to_webp.py.
@@ -37,6 +38,14 @@ const CUDEM = {
     "Topography and bathymetry: NOAA NCEI Continuously Updated Digital Elevation " +
     "Model (CUDEM), 1/9 arc-second (~3 m) tiles, shown here at 12 m. Public domain.",
   url: "https://coast.noaa.gov/htdata/raster2/elevation/NCEI_ninth_Topobathy_2014_8483/",
+};
+
+const USGS_3DEP = {
+  short: "Data: USGS 3DEP (30 m)",
+  full:
+    "Elevation: U.S. Geological Survey 3D Elevation Program (3DEP), 1 arc-second " +
+    "(~30 m) DEM, shown here at ~46 m. Public domain.",
+  url: "https://www.usgs.gov/3d-elevation-program",
 };
 
 const GMRT_AND_HUNGA_SURVEY = {
@@ -175,6 +184,8 @@ export const PLACES = [
     title: "California Margin",
     credit: GEBCO_2023,
     blurb:
+      "A continental margin is where a continent ends and the deep ocean floor " +
+      "begins: a shallow shelf, a steep slope, then the abyss. " +
       "Here the continental shelf is narrow, and canyons such as Monterey cut " +
       "deep into the slope. In the south, the Continental Borderland is a " +
       "drowned landscape of ridges, islands and basins. In the north, the " +
@@ -191,8 +202,25 @@ export const PLACES = [
       "Most of the bay is only a few meters deep, but at the Golden Gate the " +
       "tide squeezes through a gap about 1.6 km wide and has scoured a channel " +
       "more than 100 m deep under the bridge. Just outside, the ebb tide has " +
-      "built a huge horseshoe-shaped sandbar, the San Francisco Bar. Mount " +
-      "Tamalpais rises 785 m to the north.",
+      "built a huge horseshoe-shaped sandbar, the San Francisco Bar. Up the " +
+      "Marin coast are Stinson Beach and Bolinas, beside Bolinas Lagoon, where " +
+      "the San Andreas Fault runs out to sea. Mount Tamalpais rises 785 m " +
+      "above them.",
+  },
+  {
+    id: "pointreyes",
+    exaggeration: 3,
+    region: "California",
+    title: "Point Reyes & Tomales Bay",
+    credit: CUDEM,
+    blurb:
+      "Point Reyes rides on the Pacific Plate. The San Andreas Fault runs " +
+      "straight up the long, narrow valley from Bolinas Lagoon to Tomales Bay, " +
+      "which is the fault zone flooded by the sea. The peninsula's granite " +
+      "matches rock hundreds of kilometers to the south, carried here by the " +
+      "fault over millions of years, and in the 1906 earthquake the ground " +
+      "near Olema shifted about 5 m in a moment. Drakes Bay curves along the " +
+      "south shore.",
   },
   {
     id: "monterey",
@@ -218,6 +246,22 @@ export const PLACES = [
       "the surface. NOAA once listened to the ocean from its summit with a " +
       "cabled hydrophone array, recording whales and earthquakes. The Farallon " +
       "Islands poke above the sea at the top right.",
+  },
+
+  {
+    id: "deathvalley",
+    inland: true,
+    exaggeration: 3,
+    region: "California",
+    title: "Death Valley",
+    credit: USGS_3DEP,
+    blurb:
+      "Badwater Basin, 86 m below sea level, is the lowest point in North " +
+      "America; about 30 km to the west, Telescope Peak rises to 3,366 m. The " +
+      "valley is a block of crust sinking between faults as the region slowly " +
+      "stretches apart. The blue line marks sea level: everything inside it is " +
+      "dry land below the level of the ocean. During the ice ages it held a " +
+      "lake, Lake Manly, up to about 180 m deep.",
   },
 
   // ---- Atlantic ----

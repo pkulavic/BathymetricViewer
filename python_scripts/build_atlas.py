@@ -178,6 +178,9 @@ def read_mosaic(paths, place, src_opts):
             ds.close()
     data = data[0]
     data *= src_opts.get("zScale", 1)
+    if "validRange" in src_opts:
+        lo, hi = src_opts["validRange"]
+        data[(data < lo) | (data > hi)] = np.nan
     return data, transform, crs
 
 

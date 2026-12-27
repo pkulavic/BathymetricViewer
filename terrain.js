@@ -46,6 +46,10 @@ export function createTerrainMaterial() {
     contourIndex: { value: 5 },
     contourStrength: { value: 0 },
     heightTexel: { value: new THREE.Vector2(1, 1) }, // 1 / texture size
+    // 1 for inland places (Death Valley): no ocean at all, so land below sea
+    // level is dry land, colored as land with a salt-flat tint, and contours
+    // follow elevation rather than depth.
+    inland: { value: 0 },
     depthCurve: { value: 0.6 }, // chosen by eye on Hawaii and California
     shallowEnd: { value: 0.9 },
   };
@@ -93,6 +97,7 @@ export function createTerrainMaterial() {
         uniform float contourIndex;
         uniform float contourStrength;
         uniform vec2 heightTexel;
+        uniform float inland;
 
         // Height smoothed over ~2 cells, for contours only: on flat, slightly
         // bumpy seafloor the raw height crosses a contour value in countless
@@ -109,18 +114,20 @@ export function createTerrainMaterial() {
         // 0..1 coverage of a depth contour at this pixel. Lines stay ~1 px
         // wide at any zoom (screen-space derivative) and fade out where they
         // would be closer together than a few pixels.
-        float contourLine(float depth) {
-          if (contourStrength <= 0.0 || depth <= 0.0) return 0.0;
-          float f = depth / contourInterval;
+        // The value is depth (positive down) normally, elevation when inland.
+        float contourLine(float value) {
+          if (contourStrength <= 0.0 || (inland < 0.5 && value <= 0.0)) return 0.0;
+          float f = value / contourInterval;
           float w = fwidth(f);
           float dist = abs(fract(f + 0.5) - 0.5);           // to the nearest line
           float k = floor(f + 0.5);
           // No line at 0 m: sea level is already the coastline, and tidal
           // flats sit just below it.
-          if (k < 1.0) return 0.0;
-          float isIndex = step(abs(mod(k, contourIndex)), 0.5);
+          if (inland < 0.5 && k < 1.0) return 0.0;
+          if (abs(k) < 0.5) return 0.0; // 0 m is drawn as the coast / sea-level line
+          float isIndex = step(abs(mod(abs(k), contourIndex)), 0.5);
           float width = mix(0.8, 1.6, isIndex);
-          float line = 1.0 - smoothstep(0.0, width * w, dist);
+          float line = 1.0 - smoothstep(0.0, max(width * w, 1e-4), dist); // never 0-wide: see shore
           float crowding = 1.0 - smoothstep(0.12, 0.35, w);  // lines < ~3-8 px apart
           return line * crowding * mix(0.38, 0.75, isIndex) * contourStrength;
         }
@@ -130,6 +137,11 @@ export function createTerrainMaterial() {
         // (sea level -> landMax). Sampled at texel centers along each row.
         vec3 ramp(float t, float row) {
           return texture(colormap, vec2(0.5 / 256.0 + clamp(t, 0.0, 1.0) * (255.0 / 256.0), row)).rgb;
+        }
+        // Inland: land colors throughout; below sea level fades to salt flat.
+        vec3 inlandColor(float h) {
+          vec3 c = ramp(max(h, 0.0) / landMax, 0.75);
+          return h < 0.0 ? mix(c, vec3(0.91, 0.87, 0.77), clamp(0.35 - h / 60.0, 0.0, 1.0)) : c;
         }
         vec3 terrainColor(float h) {
           if (h > 0.0) return ramp(h / landMax, 0.75);
@@ -142,13 +154,27 @@ export function createTerrainMaterial() {
         `vec4 terrainSample = texture(heightMap, vTerrainUv);
         if (terrainSample.a < 0.5) discard; // NODATA
         // Heights relative to the chosen sea level (0 = today).
-        float relHeight = terrainSample.r - seaLevel;
-        diffuseColor.rgb = terrainColor(relHeight);
+        float relHeight = inland > 0.5 ? terrainSample.r : terrainSample.r - seaLevel;
+        diffuseColor.rgb = inland > 0.5 ? inlandColor(relHeight) : terrainColor(relHeight);
         // Shoreline: ~1 px wide at any zoom, via the screen-space derivative.
-        float shore = coastline * (1.0 - smoothstep(0.0, 1.2 * fwidth(relHeight), abs(relHeight)));
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.0), shore);
-        // Contours follow the data's own depths (today's sea level).
-        float contour = contourStrength > 0.0 ? contourLine(-smoothedHeight(vTerrainUv)) : 0.0;
+        // Faded out where the ground changes by tens of meters per pixel
+        // (rugged terrain seen from afar): there a "1 px" line would swell
+        // into wide bands across every slope near the level.
+        float shoreW = fwidth(relHeight);
+        // (max: on dead-flat ground, e.g. a dry lake bed, fwidth is exactly 0,
+        // and smoothstep with equal edges is undefined: it lit whole playas.)
+        float shore = coastline * (1.0 - smoothstep(0.0, max(1.2 * shoreW, 0.05), abs(relHeight)))
+                    * (1.0 - smoothstep(12.0, 30.0, shoreW));
+        // Inland, the sea-level line is light blue: it outlines dry land below
+        // sea level rather than a coast.
+        diffuseColor.rgb = mix(diffuseColor.rgb, inland > 0.5 ? vec3(0.55, 0.85, 1.0) : vec3(1.0), shore);
+        // Contours follow the data's own depths (today's sea level), or
+        // elevation inland.
+        float contour = 0.0;
+        if (contourStrength > 0.0) {
+          float hs = smoothedHeight(vTerrainUv);
+          contour = contourLine(inland > 0.5 ? hs : -hs);
+        }
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.0), contour);`
       )
       .replace(
@@ -182,7 +208,7 @@ function createColormapTexture() {
   return texture;
 }
 
-function landColor(elevation) {
+export function landColor(elevation) {
   for (let i = 1; i < LAND_STOPS.length; i++) {
     const [e1, c1] = LAND_STOPS[i];
     if (elevation <= e1 || i === LAND_STOPS.length - 1) {

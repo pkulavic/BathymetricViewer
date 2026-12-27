@@ -305,8 +305,8 @@ test.describe("depth overlay", () => {
     // Feet: labels, legend, contour spacing (in round feet) and the Sea tool.
     await page.locator('[data-unit="ft"]').tap();
     await expect.poll(() => labels(page)).toContain("Deepest 35,860 ft");
-    await expect(page.locator(".legend-note")).toHaveText("Contours every 2,000 ft");
-    expect(await uniform(page, "contourInterval")).toBeCloseTo(2000 / 3.28084, 3);
+    await expect(page.locator(".legend-note")).toHaveText("Contours every 5,000 ft");
+    expect(await uniform(page, "contourInterval")).toBeCloseTo(5000 / 3.28084, 3);
     await page.locator("#tool-sea").tap();
     await page.locator("#tool-range").fill(String(Math.round(((-120 + 150) / 230) * 1000)));
     await expect(page.locator("#tool-value")).toHaveText("−394 ft");
@@ -321,6 +321,28 @@ test.describe("depth overlay", () => {
     await expect(page.locator("#depth-legend")).toBeHidden();
     expect(await labels(page)).toEqual([]);
     expect(await uniform(page, "contourStrength")).toBe(0);
+  });
+
+  test("inland places show elevations and dry land below sea level", async ({ page }) => {
+    await open(page, "#deathvalley", { skipHint: true });
+    expect(await uniform(page, "inland")).toBe(1);
+    expect(await uniform(page, "coastline"), "sea-level line drawn").toBeGreaterThan(0);
+    await expect(page.locator("#tool-sea"), "no Sea tool inland").toBeHidden();
+
+    await page.locator("#depth-btn").tap();
+    await expect(page.locator(".legend-title")).toHaveText("Elevation");
+    await expect.poll(() => labels(page)).toContain("Lowest point −85 m");
+    const numbers = (await labels(page)).filter((t) => /^−?[\d,]+$/.test(t));
+    expect(numbers.length, "elevation labels").toBeGreaterThanOrEqual(5);
+    await expect(page.locator(".legend-ticks")).toContainText("0");
+
+    // Back at an ocean place: Sea tool and depth labels return.
+    await page.locator("#dataset-selector").selectOption("hawaii");
+    await waitReady(page);
+    expect(await uniform(page, "inland")).toBe(0);
+    await expect(page.locator("#tool-sea")).toBeVisible();
+    await expect(page.locator(".legend-title")).toHaveText("Depth");
+    await expect.poll(async () => (await labels(page)).some((t) => t.startsWith("Deepest"))).toBe(true);
   });
 
   test("labels stay out from under the controls", async ({ page }) => {

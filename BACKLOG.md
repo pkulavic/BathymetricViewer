@@ -152,6 +152,13 @@ real-phone numbers.
       stronger, smoothed so flat seafloor doesn't speckle), and a legend
       with the color scale and a meters/feet switch. Units also apply to
       the Sea tool. Both choices are remembered (`units.js`, `depth.js`).
+- [x] **Death Valley** (USGS 3DEP 30 m) with an **inland mode** for dry land
+      below sea level: land colors throughout with a salt-flat tint below
+      0 m, a blue sea-level outline, elevation contours, signed elevation
+      labels and a "Lowest point" marker; no Sea tool there.
+- [x] **Point Reyes & Tomales Bay** (NOAA CUDEM, 13 m); San Francisco Bay
+      widened to Stinson Beach and Bolinas (now 15 m to stay within the
+      phone cell budget).
 - [ ] Tap or hover to read the depth at any point.
 - [ ] Fathoms as a third unit, for nautical readers.
 - [ ] **To-scale Everest** in the Mariana Trench (brief differentiator #5).

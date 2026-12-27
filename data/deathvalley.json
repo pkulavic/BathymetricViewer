@@ -1,0 +1,37 @@
+{
+  "projection": "+proj=tmerc +lat_0=36.275029 +lon_0=-116.899996 +k=1 +x_0=0 +y_0=0 +datum=WGS84 +units=m +no_defs",
+  "cellSizeM": 47,
+  "originM": {
+    "x": -49777.738,
+    "y": 63945.425
+  },
+  "sourceCellSizeM": {
+    "eastWest": 18.5,
+    "northSouth": 22.9
+  },
+  "bboxDeg": {
+    "west": -117.45,
+    "south": 35.700058243845014,
+    "east": -116.34999291188548,
+    "north": 36.85
+  },
+  "source": {
+    "type": "tiles",
+    "urls": [
+      "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1/TIFF/current/n37w118/USGS_1_n37w118.tif",
+      "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1/TIFF/current/n37w117/USGS_1_n37w117.tif",
+      "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1/TIFF/current/n36w118/USGS_1_n36w118.tif",
+      "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1/TIFF/current/n36w117/USGS_1_n36w117.tif"
+    ],
+    "validRange": [
+      -200,
+      5000
+    ]
+  },
+  "credit": "3dep",
+  "ncols": 2119,
+  "nrows": 2718,
+  "NODATA_value": -32767.0,
+  "encoding": "elevation_m = (R << 8 | G) - 32768; row 0 is north",
+  "checksum": 191646311813
+}
