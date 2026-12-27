@@ -40,6 +40,12 @@ export function createTerrainMaterial() {
     // as land or sea relative to it. coastline > 0 draws the shoreline.
     seaLevel: { value: 0 },
     coastline: { value: 0 },
+    // Depth contours (isobaths), when the depth overlay is on: a line every
+    // contourInterval meters below sea level, every contourIndex-th stronger.
+    contourInterval: { value: 500 },
+    contourIndex: { value: 5 },
+    contourStrength: { value: 0 },
+    heightTexel: { value: new THREE.Vector2(1, 1) }, // 1 / texture size
     depthCurve: { value: 0.6 }, // chosen by eye on Hawaii and California
     shallowEnd: { value: 0.9 },
   };
@@ -83,6 +89,41 @@ export function createTerrainMaterial() {
         uniform float shallowEnd;
         uniform float seaLevel;
         uniform float coastline;
+        uniform float contourInterval;
+        uniform float contourIndex;
+        uniform float contourStrength;
+        uniform vec2 heightTexel;
+
+        // Height smoothed over ~2 cells, for contours only: on flat, slightly
+        // bumpy seafloor the raw height crosses a contour value in countless
+        // tiny loops that read as speckle.
+        float smoothedHeight(vec2 uv) {
+          vec2 o = heightTexel * 2.0;
+          return (texture(heightMap, uv).r
+                + texture(heightMap, uv + vec2(o.x, 0.0)).r
+                + texture(heightMap, uv - vec2(o.x, 0.0)).r
+                + texture(heightMap, uv + vec2(0.0, o.y)).r
+                + texture(heightMap, uv - vec2(0.0, o.y)).r) * 0.2;
+        }
+
+        // 0..1 coverage of a depth contour at this pixel. Lines stay ~1 px
+        // wide at any zoom (screen-space derivative) and fade out where they
+        // would be closer together than a few pixels.
+        float contourLine(float depth) {
+          if (contourStrength <= 0.0 || depth <= 0.0) return 0.0;
+          float f = depth / contourInterval;
+          float w = fwidth(f);
+          float dist = abs(fract(f + 0.5) - 0.5);           // to the nearest line
+          float k = floor(f + 0.5);
+          // No line at 0 m: sea level is already the coastline, and tidal
+          // flats sit just below it.
+          if (k < 1.0) return 0.0;
+          float isIndex = step(abs(mod(k, contourIndex)), 0.5);
+          float width = mix(0.8, 1.6, isIndex);
+          float line = 1.0 - smoothstep(0.0, width * w, dist);
+          float crowding = 1.0 - smoothstep(0.12, 0.35, w);  // lines < ~3-8 px apart
+          return line * crowding * mix(0.38, 0.75, isIndex) * contourStrength;
+        }
         varying vec2 vTerrainUv;
 
         // colormap: 256x2, row 0 = ocean (deep -> shallow), row 1 = land
@@ -105,7 +146,10 @@ export function createTerrainMaterial() {
         diffuseColor.rgb = terrainColor(relHeight);
         // Shoreline: ~1 px wide at any zoom, via the screen-space derivative.
         float shore = coastline * (1.0 - smoothstep(0.0, 1.2 * fwidth(relHeight), abs(relHeight)));
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.0), shore);`
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.0), shore);
+        // Contours follow the data's own depths (today's sea level).
+        float contour = contourStrength > 0.0 ? contourLine(-smoothedHeight(vTerrainUv)) : 0.0;
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.0), contour);`
       )
       .replace(
         "#include <normal_fragment_begin>",
@@ -166,6 +210,37 @@ export function buildTerrain(header, heights, { stride = 1, exaggeration = DEFAU
     texture: createHeightTexture(w, h, filled, valid, cell),
     geometry: createGridGeometry(w, h, stride, stats, exaggeration, cell),
     stats,
+    sampler: createSampler(w, h, heights, valid, cell),
+  };
+}
+
+// Exact heights for reading numbers off the map (depth labels). The texture
+// holds half-floats (±4 m at 6 km), so keep the data itself: whole meters in
+// an Int16Array, 2 bytes per cell. World x = column * cell.x, z = row * cell.z.
+const NO_HEIGHT = -32768;
+function createSampler(w, h, heights, valid, cell) {
+  const data = new Int16Array(w * h);
+  let deepest = -1;
+  for (let k = 0; k < data.length; k++) {
+    const real = !valid || valid[k];
+    data[k] = real ? Math.round(heights[k]) : NO_HEIGHT;
+    if (real && (deepest < 0 || data[k] < data[deepest])) deepest = k;
+  }
+  const width = (w - 1) * cell.x;
+  const depth = (h - 1) * cell.z;
+  return {
+    width,
+    depth,
+    // Height (m) of the cell nearest world (x, z), or NaN outside / NODATA.
+    heightAt(x, z) {
+      const j = Math.round(x / cell.x);
+      const i = Math.round(z / cell.z);
+      if (i < 0 || j < 0 || i >= h || j >= w) return NaN;
+      const v = data[i * w + j];
+      return v === NO_HEIGHT ? NaN : v;
+    },
+    deepest:
+      deepest < 0 ? null : { x: (deepest % w) * cell.x, z: Math.floor(deepest / w) * cell.z, height: data[deepest] },
   };
 }
 

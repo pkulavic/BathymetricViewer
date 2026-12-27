@@ -1,6 +1,7 @@
 // DOM side of the viewer: picker, info panel, compass, loading states, hint.
 // Knows nothing about three.js; main.js drives it through the returned API.
 import { PLACES, REGIONS } from "./places.js";
+import { formatSigned } from "./units.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -11,7 +12,7 @@ const isTouchFirst = () => window.matchMedia("(pointer: coarse)").matches;
 const isLargeScreen = () =>
   window.matchMedia("(min-width: 768px) and (min-height: 521px)").matches;
 
-export function initUI({ onPlaceSelected, onHome, onNorthUp, exaggeration, sun, sea }) {
+export function initUI({ onPlaceSelected, onHome, onNorthUp, onToggleDepths, exaggeration, sun, sea }) {
   const body = document.body;
   const selector = $("dataset-selector");
   const panel = $("panel");
@@ -114,7 +115,8 @@ export function initUI({ onPlaceSelected, onHome, onNorthUp, exaggeration, sun, 
       fromSlider(p) {
         return Math.round(this.min + (p / SLIDER_MAX) * (this.max - this.min));
       },
-      format: (v) => (v === 0 ? "today" : `${v > 0 ? "+" : "−"}${Math.abs(v)} m`),
+      // Shown in the chosen units (the slider itself steps in whole meters).
+      format: (v) => (v === 0 ? "today" : formatSigned(v)),
       value: sea.initial,
       onChange: sea.onChange,
     },
@@ -155,6 +157,14 @@ export function initUI({ onPlaceSelected, onHome, onNorthUp, exaggeration, sun, 
 
   // ---- map buttons ----
   $("home-btn").addEventListener("click", onHome);
+  const depthBtn = $("depth-btn");
+  depthBtn.addEventListener("click", () => onToggleDepths(depthBtn.getAttribute("aria-pressed") !== "true"));
+  function setDepthsPressed(on) {
+    depthBtn.setAttribute("aria-pressed", String(on));
+    const label = on ? "Hide depths" : "Show depths";
+    depthBtn.setAttribute("aria-label", label);
+    depthBtn.title = label;
+  }
   $("reload-btn").addEventListener("click", () => location.reload());
   $("compass-btn").addEventListener("click", onNorthUp);
 
@@ -235,9 +245,17 @@ export function initUI({ onPlaceSelected, onHome, onNorthUp, exaggeration, sun, 
     }
   }
 
+  // Re-render a tool's value label (e.g. after the units change).
+  function refreshTool(id) {
+    const tool = tools.find((t) => t.id === id);
+    if (tool === activeTool) output.textContent = tool.format(tool.value);
+  }
+
   return {
     setPlace,
     setToolValue,
+    refreshTool,
+    setDepthsPressed,
     setLoading,
     setError,
     setReady,

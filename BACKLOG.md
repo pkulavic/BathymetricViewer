@@ -145,6 +145,15 @@ real-phone numbers.
 - [x] **Sea-level tool** (Sea tab, −150 m to +80 m, with a shoreline).
 - [x] Picker grouped by region; per-place data credits; per-place
       starting exaggeration.
+- [x] **Depth overlay** (depth button beside the compass): chart-style depth
+      labels anchored to the seafloor (spacing follows zoom; no crowding;
+      hidden behind ridges and under the controls), a "Deepest …" marker,
+      depth contours drawn by the shader (round intervals, every 5th
+      stronger, smoothed so flat seafloor doesn't speckle), and a legend
+      with the color scale and a meters/feet switch. Units also apply to
+      the Sea tool. Both choices are remembered (`units.js`, `depth.js`).
+- [ ] Tap or hover to read the depth at any point.
+- [ ] Fathoms as a third unit, for nautical readers.
 - [ ] **To-scale Everest** in the Mariana Trench (brief differentiator #5).
 - [ ] Upgrade Hawaii and California from GEBCO 2023 (local `.asc`) to GMRT
       or GEBCO 2026, and fetch the TID (data-confidence) grids.

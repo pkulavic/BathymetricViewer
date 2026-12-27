@@ -280,6 +280,67 @@ test.describe("sea level tool", () => {
   });
 });
 
+test.describe("depth overlay", () => {
+  test.use({ ...IPHONE, deviceScaleFactor: 1 });
+
+  const labels = (page) => page.evaluate(() => window.__bathy.depthLabels());
+  const uniform = (page, name) => page.evaluate((n) => window.__bathy.get(n), name);
+
+  test("shows depths, switches units, remembers both, and turns off", async ({ page }) => {
+    await open(page, "#mariana", { skipHint: true });
+    await expect(page.locator("#depth-legend")).toBeHidden();
+    expect(await labels(page)).toEqual([]);
+    expect(await uniform(page, "contourStrength")).toBe(0);
+
+    await page.locator("#depth-btn").tap();
+    await expect(page.locator("#depth-btn")).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator("#depth-legend")).toBeVisible();
+    expect(await uniform(page, "contourStrength")).toBe(1);
+    await expect.poll(() => labels(page)).toContain("Deepest 10,930 m");
+    const numbers = (await labels(page)).filter((t) => /^▴?[\d,]+$/.test(t));
+    expect(numbers.length, "chart-style depth labels").toBeGreaterThanOrEqual(5);
+    await expect(page.locator(".legend-note")).toHaveText("Contours every 1,000 m");
+    expect(await uniform(page, "contourInterval")).toBe(1000);
+
+    // Feet: labels, legend, contour spacing (in round feet) and the Sea tool.
+    await page.locator('[data-unit="ft"]').tap();
+    await expect.poll(() => labels(page)).toContain("Deepest 35,860 ft");
+    await expect(page.locator(".legend-note")).toHaveText("Contours every 2,000 ft");
+    expect(await uniform(page, "contourInterval")).toBeCloseTo(2000 / 3.28084, 3);
+    await page.locator("#tool-sea").tap();
+    await page.locator("#tool-range").fill(String(Math.round(((-120 + 150) / 230) * 1000)));
+    await expect(page.locator("#tool-value")).toHaveText("−394 ft");
+
+    // Both choices survive a reload.
+    await page.reload();
+    await waitReady(page);
+    await expect(page.locator("#depth-btn")).toHaveAttribute("aria-pressed", "true");
+    await expect.poll(() => labels(page)).toContain("Deepest 35,860 ft");
+
+    await page.locator("#depth-btn").tap();
+    await expect(page.locator("#depth-legend")).toBeHidden();
+    expect(await labels(page)).toEqual([]);
+    expect(await uniform(page, "contourStrength")).toBe(0);
+  });
+
+  test("labels stay out from under the controls", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await open(page, "#hawaii", { skipHint: true });
+    await page.locator("#depth-btn").click();
+    await expect.poll(async () => (await labels(page)).length).toBeGreaterThan(5);
+    const overlapping = await page.evaluate(() => {
+      const controls = [...document.querySelectorAll("#topbar, #panel, #depth-legend, #map-buttons")].map((e) =>
+        e.getBoundingClientRect()
+      );
+      return [...document.querySelectorAll("#depth-labels .sounding:not([hidden])")].filter((l) => {
+        const r = l.getBoundingClientRect();
+        return controls.some((c) => r.left < c.right && r.right > c.left && r.top < c.bottom && r.bottom > c.top);
+      }).length;
+    });
+    expect(overlapping).toBe(0);
+  });
+});
+
 test.describe("data loading", () => {
   test.use(IPHONE);
 
@@ -477,6 +538,17 @@ test.describe("screenshots", () => {
       await expect(page).toHaveScreenshot("phone-hawaii.png");
       await page.locator("#panel-toggle").tap();
       await expect(page).toHaveScreenshot("phone-hawaii-panel.png");
+    });
+  });
+
+  test.describe("phone, depths on", () => {
+    test.use({ ...IPHONE, deviceScaleFactor: 1 });
+    test("mariana, depth overlay", async ({ page }) => {
+      await page.addInitScript(() => localStorage.setItem("bathy.depths", "1"));
+      await open(page, "#mariana", { skipHint: true });
+      await expect.poll(() => page.evaluate(() => window.__bathy.depthLabels().length)).toBeGreaterThan(5);
+      await page.waitForTimeout(500); // label fade-in
+      await expect(page).toHaveScreenshot("phone-mariana-depths.png");
     });
   });
 

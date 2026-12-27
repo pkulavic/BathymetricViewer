@@ -4,6 +4,7 @@ import { loadGrid } from "./load_data.js";
 import { buildTerrain, createTerrainMaterial, setTerrainBounds, DEFAULT_EXAGGERATION } from "./terrain.js";
 import { PLACES, DEFAULT_PLACE_ID } from "./places.js";
 import { initUI } from "./ui.js";
+import { createDepthOverlay } from "./depth.js";
 
 const { degToRad } = THREE.MathUtils;
 const UP = new THREE.Vector3(0, 1, 0);
@@ -402,6 +403,7 @@ function removeTerrain() {
   terrainUniforms.heightMap.value = null;
   terrainMesh = null;
   terrainBox = null;
+  depthOverlay.clearTerrain();
   requestRender();
 }
 
@@ -445,8 +447,11 @@ async function showPlace(place) {
     exaggeration: terrainUniforms.exaggeration.value,
   });
   terrainUniforms.heightMap.value = terrain.texture;
+  terrainUniforms.heightTexel.value.set(1 / result.header.ncols, 1 / result.header.nrows);
   terrainUniforms.maxDepth.value = terrain.stats.maxDepth;
   terrainStats = terrain.stats;
+  depthOverlay.setTerrain(terrain.sampler, terrain.stats.maxDepth);
+  applyContours();
   terrainMesh = new THREE.Mesh(terrain.geometry, material);
   scene.add(terrainMesh);
   updateTerrainExtent();
@@ -491,6 +496,42 @@ function setSeaLevel(value) {
   requestRender();
 }
 
+// ---- depth overlay: labels, deepest point, legend and contour lines ----
+const DEPTHS_KEY = "bathy.depths";
+const depthOverlay = createDepthOverlay({
+  camera,
+  getExaggeration: () => terrainUniforms.exaggeration.value,
+  getColorCurve: () => ({
+    depthCurve: terrainUniforms.depthCurve.value,
+    shallowEnd: terrainUniforms.shallowEnd.value,
+  }),
+  onChange() {
+    // Units changed: contour spacing and value labels follow.
+    applyContours();
+    ui.refreshTool("sea");
+    requestRender();
+  },
+});
+
+function applyContours() {
+  const { stepMeters, index } = depthOverlay.contourInterval();
+  terrainUniforms.contourInterval.value = stepMeters;
+  terrainUniforms.contourIndex.value = index;
+  terrainUniforms.contourStrength.value = depthOverlay.enabled ? 1 : 0;
+}
+
+function setDepths(on) {
+  depthOverlay.setEnabled(on);
+  ui.setDepthsPressed(on);
+  applyContours();
+  try {
+    localStorage.setItem(DEPTHS_KEY, on ? "1" : "0");
+  } catch {
+    // Not remembered, but still applied.
+  }
+  requestRender();
+}
+
 function placeFromHash() {
   const id = decodeURIComponent(location.hash.slice(1));
   return PLACES.find((p) => p.id === id) || PLACES.find((p) => p.id === DEFAULT_PLACE_ID);
@@ -503,6 +544,7 @@ const ui = initUI({
   },
   onHome: goHome,
   onNorthUp: northUp,
+  onToggleDepths: setDepths,
   exaggeration: { initial: DEFAULT_EXAGGERATION, onChange: setExaggeration },
   sun: { initial: sunState.azimuth, onChange: (azimuth) => setSun({ azimuth }) },
   sea: { initial: 0, onChange: setSeaLevel },
@@ -541,6 +583,14 @@ function animate() {
   needsRender = false;
   renderer.render(scene, camera);
   framesRendered++;
+  if (depthOverlay.enabled && terrainMesh) {
+    depthOverlay.update({
+      width: document.documentElement.clientWidth,
+      height: document.documentElement.clientHeight,
+      distance: controls.getDistance(),
+      target: controls.target,
+    });
+  }
   if (pendingReady) {
     pendingReady = false;
     ui.setReady();
@@ -581,6 +631,8 @@ window.__bathy = {
     return { x: size.x, z: size.z };
   },
   sun: () => ({ ...sunState }),
+  depthLabels: () =>
+    [...document.querySelectorAll("#depth-labels .sounding:not([hidden])")].map((el) => el.textContent),
   setSun,
   set(name, value) {
     terrainUniforms[name].value = value;
@@ -589,5 +641,12 @@ window.__bathy = {
 };
 
 setSun({});
+setDepths((() => {
+  try {
+    return localStorage.getItem(DEPTHS_KEY) === "1";
+  } catch {
+    return false;
+  }
+})());
 showPlace(placeFromHash());
 animate();
