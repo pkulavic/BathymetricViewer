@@ -44,3 +44,10 @@
   for = "/dist/*"
   [headers.values]
     Cache-Control = "public, max-age=31536000, immutable"
+
+# Netlify doesn't know the .webmanifest extension; serve it with its proper
+# type so every browser accepts it as the app manifest.
+[[headers]]
+  for = "/manifest.webmanifest"
+  [headers.values]
+    Content-Type = "application/manifest+json"
