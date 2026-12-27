@@ -203,7 +203,7 @@ test.describe("relief slider", () => {
     await expect(value).toHaveText("20×");
     expect(await ve()).toBeCloseTo(20, 5);
     await expect.poll(() => page.evaluate(() => window.__bathy.framesRendered())).toBeGreaterThan(frames);
-    expect((await page.screenshot()).equals(before), "the map redraws taller").toBe(false);
+    await expect.poll(async () => (await page.screenshot()).equals(before), { message: "the map redraws taller" }).toBe(false);
 
     await range.fill("0");
     await expect(value).toHaveText("1.0×");
