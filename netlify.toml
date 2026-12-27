@@ -36,7 +36,11 @@
   [headers.values]
     Cache-Control = "public, max-age=3600"
 
+# The page requests dist/bundle.js?v=<content hash> (set by
+# scripts/assemble-site.sh), so every build has a new URL and the bundle can
+# be cached for good. index.html itself keeps Netlify's default (revalidate
+# on every load), which is what lets a new deploy reach phones at once.
 [[headers]]
   for = "/dist/*"
   [headers.values]
-    Cache-Control = "public, max-age=3600"
+    Cache-Control = "public, max-age=31536000, immutable"

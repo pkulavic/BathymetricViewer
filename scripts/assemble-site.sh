@@ -35,6 +35,16 @@ done
 # The bundle is the one thing whose absence silently yields a blank page.
 test -s "$SITE/dist/bundle.js" || { echo "FATAL: dist/bundle.js missing or empty" >&2; exit 1; }
 
+# Fingerprint the bundle URL in the deployed page. index.html is revalidated
+# on every load, but the bundle is cached (netlify.toml); with a fixed URL a
+# phone could pair a new page with yesterday's code, e.g. a new button with
+# no handler behind it. A new hash per build means a new URL per build.
+BUNDLE_HASH=$(sha256sum "$SITE/dist/bundle.js" | cut -c1-12)
+sed -i "s#src=\"dist/bundle.js\"#src=\"dist/bundle.js?v=$BUNDLE_HASH\"#" "$SITE/index.html"
+grep -q "dist/bundle.js?v=$BUNDLE_HASH" "$SITE/index.html" ||
+  { echo "FATAL: could not fingerprint the bundle URL in index.html" >&2; exit 1; }
+echo "bundle fingerprint: $BUNDLE_HASH"
+
 echo "Assembled $SITE:"
 du -sh "$SITE"
 ls -la "$SITE" "$SITE/data"

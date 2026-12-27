@@ -341,6 +341,23 @@ test.describe("depth overlay", () => {
   });
 });
 
+// Only meaningful against a deployed build (BASE_URL=... npm test): the
+// fingerprint is added by scripts/assemble-site.sh, not present locally.
+test.describe("deployed caching", () => {
+  test.skip(!process.env.BASE_URL, "deploy-only check");
+
+  test("the page loads its code from a fingerprinted URL", async ({ request }) => {
+    const html = await (await request.get("index.html")).text();
+    const src = html.match(/<script src="(dist\/bundle\.js[^"]*)"/)?.[1];
+    expect(src, "script tag").toMatch(/^dist\/bundle\.js\?v=[0-9a-f]{12}$/);
+    const page = await request.get("index.html");
+    expect(page.headers()["cache-control"]).toContain("max-age=0");
+    const bundle = await request.get(src);
+    expect(bundle.ok()).toBe(true);
+    expect(bundle.headers()["cache-control"]).toContain("immutable");
+  });
+});
+
 test.describe("data loading", () => {
   test.use(IPHONE);
 
