@@ -2,6 +2,7 @@
 // Knows nothing about three.js; main.js drives it through the returned API.
 import { PLACES, REGIONS } from "./places.js";
 import { formatSigned } from "./units.js";
+import { initFullscreen } from "./fullscreen.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -154,6 +155,8 @@ export function initUI({ onPlaceSelected, onHome, onNorthUp, onToggleDepths, exa
     tool.onChange(tool.value);
   });
   selectTool(tools[0]);
+
+  initFullscreen();
 
   // ---- map buttons ----
   $("home-btn").addEventListener("click", onHome);

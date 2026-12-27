@@ -172,12 +172,17 @@ real-phone numbers.
 
 ## Later / parked
 
-- [ ] Installable home-screen app (manifest, icons, offline caching of
-      places already viewed)
+- [x] **Full screen.** A button in the top bar uses the Fullscreen API where
+      the browser allows it for a page (Android, desktop). iPhone browsers
+      only allow it for video, so there the button explains Add to Home
+      Screen. The web app manifest (display: fullscreen) and iPhone meta
+      tags make the home-screen app open with no browser bars, and the
+      button hides there. App icon and favicon rendered from Hunga's
+      caldera.
+- [ ] Offline caching of places already viewed (service worker).
 - [ ] Tilt-the-phone mode using the gyroscope
 - [ ] Tiled pyramid for regions larger than one grid (`hawaii-extended`)
 - [ ] Data-confidence layer from the GEBCO TID grid (brief differentiator #4)
-- [ ] Favicon
 - [ ] California shows a straight east–west seam across the deep ocean,
       about a third of the way down. It's in the source grid (likely a GEBCO
       compilation boundary), not the renderer.

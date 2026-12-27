@@ -17,7 +17,8 @@ ASC_GRIDS=(hawaii california)
 rm -rf "$SITE"
 mkdir -p "$SITE/data"
 
-cp index.html styles.css loading.gif "$SITE/"
+cp index.html styles.css loading.gif manifest.webmanifest "$SITE/"
+cp -r icons "$SITE/"
 cp -r dist "$SITE/"
 
 cp data/sources.json "$SITE/data/"

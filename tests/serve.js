@@ -16,6 +16,7 @@ const types = {
   ".png": "image/png",
   ".webp": "image/webp",
   ".asc": "text/plain; charset=utf-8",
+  ".webmanifest": "application/manifest+json",
 };
 
 http

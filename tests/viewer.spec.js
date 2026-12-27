@@ -380,6 +380,71 @@ test.describe("deployed caching", () => {
   });
 });
 
+test.describe("full screen", () => {
+  test("the button toggles full screen where the browser supports it", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await open(page, "#hawaii", { skipHint: true });
+    const btn = page.locator("#fullscreen-btn");
+    await expect(btn).toBeVisible();
+    await btn.click();
+    await expect.poll(() => page.evaluate(() => Boolean(document.fullscreenElement))).toBe(true);
+    await expect(btn).toHaveAttribute("aria-pressed", "true");
+    await expect(btn).toHaveAttribute("aria-label", "Exit full screen");
+    await btn.click();
+    await expect.poll(() => page.evaluate(() => Boolean(document.fullscreenElement))).toBe(false);
+    await expect(btn).toHaveAttribute("aria-pressed", "false");
+  });
+
+  test.describe("on iPhone", () => {
+    test.use({ ...IPHONE, deviceScaleFactor: 1 });
+
+    test("explains Add to Home Screen instead", async ({ page }) => {
+      // iPhone WebKit has no page Fullscreen API, standard or prefixed.
+      await page.addInitScript(() => {
+        Object.defineProperty(Document.prototype, "fullscreenEnabled", { get: () => false });
+        Object.defineProperty(Document.prototype, "webkitFullscreenEnabled", { get: () => false });
+      });
+      await open(page, "#hawaii", { skipHint: true });
+      const tip = page.locator("#fullscreen-tip");
+      await expect(tip).toBeHidden();
+      await page.locator("#fullscreen-btn").tap();
+      await expect(tip).toBeVisible();
+      await expect(tip).toContainText("Add to Home Screen");
+      await page.locator("#fullscreen-tip-close").tap();
+      await expect(tip).toBeHidden();
+      expect(await page.evaluate(() => Boolean(document.fullscreenElement))).toBe(false);
+
+      // The tip and the button stay clear of the other controls.
+      await page.locator("#fullscreen-btn").tap();
+      const b = await chromeBoxes(page);
+      const tipBox = await tip.boundingBox();
+      expect(overlaps(tipBox, b.panel)).toBe(false);
+      expect((await page.locator("#dataset-selector").boundingBox()).height).toBeGreaterThanOrEqual(44);
+    });
+
+    test("opened from the home screen, the button isn't needed", async ({ page }) => {
+      await page.addInitScript(() => Object.defineProperty(navigator, "standalone", { get: () => true }));
+      await open(page, "#hawaii", { skipHint: true });
+      await expect(page.locator("#fullscreen-btn")).toBeHidden();
+    });
+  });
+
+  test("the app is installable: manifest and icons", async ({ page, request }) => {
+    await open(page, "#hawaii", { skipHint: true });
+    expect(await page.getAttribute('link[rel="manifest"]', "href")).toBe("manifest.webmanifest");
+    const manifest = await (await request.get("manifest.webmanifest")).json();
+    expect(manifest.display).toBe("fullscreen");
+    expect(manifest.start_url).toBe("./");
+    for (const icon of manifest.icons) {
+      const res = await request.get(icon.src);
+      expect(res.ok(), icon.src).toBe(true);
+    }
+    const touchIcon = await page.getAttribute('link[rel="apple-touch-icon"]', "href");
+    expect((await request.get(touchIcon)).ok()).toBe(true);
+    expect(await page.getAttribute('meta[name="apple-mobile-web-app-capable"]', "content")).toBe("yes");
+  });
+});
+
 test.describe("data loading", () => {
   test.use(IPHONE);
 
